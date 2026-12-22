@@ -187,3 +187,8 @@ source ~/.bashrc
 - Works only in Kitty because it uses `kitten @ set-tab-color`.
 - Requires being in a real Kitty window (`KITTY_WINDOW_ID` set).
 - For non-`ssh` / non-`mosh` commands, color is reset to defaults.
+- The zsh hook also turns off mouse tracking, focus events and extended keys
+  when `ssh` / `mosh` returns: a dropped connection leaves them on (tmux never
+  gets to turn them off), and moving the mouse then types escape codes such as
+  `35;67;103M` at the local prompt. (Not in the bash hook.) To clean up by
+  hand: ⌥⌘R in kitty (reset the terminal), or `reset`.

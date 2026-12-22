@@ -1,5 +1,6 @@
 # Intended to be sourced from zsh.
 # Colors the current Kitty tab by SSH target and resets on the local prompt.
+# Also turns off terminal modes the remote side may have left on (see below).
 
 if [[ -z "${ZSH_VERSION:-}" ]]; then
   return 0 2>/dev/null || exit 0
@@ -134,5 +135,23 @@ function _codex_kitty_ssh_tab_precmd() {
     >/dev/null 2>&1
 }
 
+# When an ssh/mosh connection drops, the remote tmux/Neovim never turn off the
+# modes they enabled in the terminal: mouse tracking, focus events, extended
+# keys. Moving the mouse would then type escape codes (35;67;103M...) at the
+# local prompt. Turn them off once the command returns.
+function _codex_term_modes_preexec() {
+  _codex_kitty_extract_remote_target "$1" >/dev/null && typeset -g _codex_term_modes_dirty=1
+}
+
+function _codex_term_modes_precmd() {
+  (( ${_codex_term_modes_dirty:-0} )) || return 0
+  typeset -g _codex_term_modes_dirty=0
+  # mouse (X10, button, any-motion, SGR, urxvt), focus events, modifyOtherKeys,
+  # kitty keyboard protocol
+  print -rn -- $'\e[?1000l\e[?1002l\e[?1003l\e[?1006l\e[?1015l\e[?1004l\e[>4;0m\e[<u'
+}
+
 add-zsh-hook preexec _codex_kitty_ssh_tab_preexec
 add-zsh-hook precmd _codex_kitty_ssh_tab_precmd
+add-zsh-hook preexec _codex_term_modes_preexec
+add-zsh-hook precmd _codex_term_modes_precmd
