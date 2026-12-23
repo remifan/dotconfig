@@ -11,7 +11,8 @@ heading() {
 }
 
 printf '\e[?25l\e[2J\e[H\n   %sKitty shortcuts%s                       %sEsc  /  q  /  Cmd+/  to close%s\n' "$white" "$normal" "$soft" "$normal"
-printf '\n   %sPress Cmd+D, release both keys, then press one key below.%s\n' "$white" "$normal"
+printf '\n   %s⌘D%s  %sKitty’s prefix%s                 %s⌘D → D%s  Bottom dock\n' "$blue" "$normal" "$white" "$normal" "$blue" "$normal"
+printf '   %sPress ⌘D, release both keys, then press the shortcut below.%s\n' "$soft" "$normal"
 heading 'DOCK A SHELL' 'SPLIT & ZOOM'
 pair 'D' 'Bottom of tab' 'V' 'Split right'
 pair 'W' 'Right of pane' 'S' 'Split below'
@@ -30,7 +31,6 @@ pair 'Cmd+R' 'Resize' 'Cmd+Shift+[' 'Previous tab'
 pair 'Cmd+Shift+D' 'Close pane or dock' 'Cmd+Shift+]' 'Next tab'
 pair 'Cmd+Enter' 'New pane' 'Cmd+W' 'Close tab'
 pair 'Cmd+Shift+R' 'Stop mouse codes' '' ''
-printf '\n   %sKitty handles these keys locally, even during SSH and tmux.%s' "$soft" "$normal"
 while read -rsk1 key; do
     [[ $key == $'\e' || $key == [qQ] ]] && break
 done
