@@ -1,56 +1,60 @@
-# Kitty SSH Tab Color Mapping
+# Kitty on macOS
+
+Tested with Kitty 0.51.1 and zsh. Press **Cmd+/** to see the shortcuts in a
+floating window. Press **Esc** or **q** to dismiss it.
+
+## Setup
+
+From the repository root, copy the files below into a fresh installation.
+Back up any existing files first. The SSH workspaces use macOS
+`/usr/bin/python3` (Python 3.8 or newer), OpenSSH and tmux on each remote host.
+
+```sh
+mkdir -p ~/.config/kitty/sessions
+cp kitty/kitty.conf kitty/shortcuts.zsh kitty/ssh-tab-color.sh \
+   kitty/release-mouse.py kitty/workspace.py kitty/ssh-workspace.py ~/.config/kitty/
+```
+
+Add this line once to `~/.zshrc` and start a new shell.
+
+```zsh
+source ~/.config/kitty/ssh-tab-color.sh
+```
+
+The tab color hook uses `kitten @ set-tab-color`. This config keeps
+[`allow_remote_control yes`](https://sw.kovidgoyal.net/kitty/conf/#opt-kitty.allow_remote_control),
+which allows programs running in the terminal, including over SSH, to read and
+control other Kitty windows. Use it only with hosts and programs you trust.
+
+## Windows and workspaces
+
+Press **Cmd+D**, release both keys, then press a key below.
+
+| Key | Action |
+| --- | --- |
+| D / W / A | Dock a shell below this tab, beside this pane, or on the left across all tabs |
+| V / S / Z | Split right, split below, or toggle zoom |
+| H / J / K / L | Focus left, down, up, or right. Hold Shift to move a pane |
+| Space | Return to the previously focused pane |
+| O / P | Open a workspace or save the current window |
+| R / X | Retry disconnected hosts or confirm closing the current workspace |
+
+**Cmd+Option+Arrow** changes focus directly. **Cmd+R** resizes the focused
+pane or dock. **Cmd+Shift+D** closes it. If mouse movement starts typing
+escape codes after an SSH disconnect, press **Cmd+Shift+R** to stop the
+reports while keeping the screen and scrollback.
+
+See [SSH workspaces](WORKSPACES.md) for multi-host setup and retry controls.
+
+## SSH tab colors
 
 This setup makes Kitty tab background colors change based on SSH target.
 
 - Local shell prompt: tab colors reset to theme defaults.
 - `ssh` / `mosh` session: tab gets a deterministic color based on remote target.
 
-Why `eva` and `evb` looked the same before:
-
-- the old mapper split a single integer hash straight into RGB bitfields
-- short, similar hostnames often differed only in the lowest bits
-- that changed only one channel slightly, so the final colors were nearly identical
-
-The updated mapper below uses:
-
-- 32-bit FNV-1a for stable string hashing
-- full-wheel hue selection from the hash
-- fixed high saturation/value so different targets stay visually far apart
-- a lighter inactive color derived from the active color
-
-## Kitty Config (required)
-
-In `~/.config/kitty/kitty.conf`, ensure:
-
-```conf
-allow_remote_control yes
-```
-
-Restart Kitty (or open a new Kitty OS window) after changing this.
-
-## Zsh Hook (verified)
-
-Status: verified on this machine.
-
-Put the hook logic in a separate file under `~/.config/kitty/` and source it from `~/.zshrc`.
-
-Installed hook file:
-
-```zsh
-~/.config/kitty/ssh-tab-color.sh
-```
-
-Minimal `~/.zshrc` line:
-
-```zsh
-source ~/.config/kitty/ssh-tab-color.sh
-```
-
-Reload shell:
-
-```zsh
-source ~/.zshrc
-```
+The hook uses a 32-bit FNV-1a hash to spread similar hostnames around the
+color wheel. Inactive tabs use a lighter shade of the same color.
 
 ## Bash Hook (not yet verified)
 
@@ -187,8 +191,12 @@ source ~/.bashrc
 - Works only in Kitty because it uses `kitten @ set-tab-color`.
 - Requires being in a real Kitty window (`KITTY_WINDOW_ID` set).
 - For non-`ssh` / non-`mosh` commands, color is reset to defaults.
-- The zsh hook also turns off mouse tracking, focus events and extended keys
-  when `ssh` / `mosh` returns: a dropped connection leaves them on (tmux never
-  gets to turn them off), and moving the mouse then types escape codes such as
-  `35;67;103M` at the local prompt. (Not in the bash hook.) To clean up by
-  hand: ⌥⌘R in kitty (reset the terminal), or `reset`.
+- At each local Kitty prompt, zsh disables mouse and focus reporting before
+  changing the tab color. This also covers connections launched through aliases,
+  wrappers and `kitten ssh`. Managed workspace tabs do the same when SSH exits.
+- If moving the mouse still types characters, press **Cmd+Shift+R** in that
+  pane. This only disables mouse and focus reporting. It leaves the screen,
+  scrollback and command line intact. Use **Ctrl+U** if you want to discard
+  the text already typed to the left of the cursor at a zsh prompt.
+- To load an updated prompt hook in a running local zsh, run
+  `source ~/.config/kitty/ssh-tab-color.sh`. A new shell loads it automatically.

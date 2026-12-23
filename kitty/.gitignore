@@ -1,0 +1,7 @@
+# Saved workspaces may contain hostnames, paths, and commands.
+sessions/
+*.kitty-session
+*.kitty_session
+*.session
+*.bak*
+__pycache__/

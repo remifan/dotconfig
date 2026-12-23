@@ -1,0 +1,9 @@
+# Copy to ~/.config/kitty/sessions/Work.kitty-session and replace both aliases.
+# The last two arguments are the SSH destination and remote tmux session.
+new_tab server-a
+launch --cwd=$HOME /usr/bin/python3 .config/kitty/ssh-workspace.py server-a main
+
+new_tab server-b
+launch --cwd=$HOME /usr/bin/python3 .config/kitty/ssh-workspace.py server-b main
+
+focus_tab 0
