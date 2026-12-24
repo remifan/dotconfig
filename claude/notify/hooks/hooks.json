@@ -1,0 +1,36 @@
+{
+  "description": "Tab highlight and desktop notification the moment Claude finishes or needs you",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -c '{terminalSequence: \"\\u0007\\u001b]777;notify;Claude · \\(.cwd // \"\" | split(\"/\") | last // \"\" | gsub(\"[;[:cntrl:]]\";\" \"));\\(.last_assistant_message // \"\" | if . == \"\" then \"Finished\" else . end | gsub(\"[*`#]|[[:cntrl:]]+\";\" \") | gsub(\" +\";\" \") | ltrimstr(\" \") | .[:160])\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -c '{terminalSequence: \"\\u0007\\u001b]777;notify;Claude · \\(.cwd // \"\" | split(\"/\") | last // \"\" | gsub(\"[;[:cntrl:]]\";\" \"));\\(\"Needs permission: \\(.tool_name // \"tool\") \\(.tool_input | .description? // .command? // .file_path? // \"\")\" | gsub(\"[*`#]|[[:cntrl:]]+\";\" \") | gsub(\" +\";\" \") | ltrimstr(\" \") | .[:160])\\u0007\"}'"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "elicitation_dialog|elicitation_url_dialog|agent_needs_input|agent_completed",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -c '{terminalSequence: \"\\u0007\\u001b]777;notify;Claude · \\(.cwd // \"\" | split(\"/\") | last // \"\" | gsub(\"[;[:cntrl:]]\";\" \"));\\(.message // \"Needs your input\" | gsub(\"[*`#]|[[:cntrl:]]+\";\" \") | gsub(\" +\";\" \") | ltrimstr(\" \") | .[:160])\\u0007\"}'"
+          }
+        ]
+      }
+    ]
+  }
+}

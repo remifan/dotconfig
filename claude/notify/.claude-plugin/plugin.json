@@ -1,0 +1,5 @@
+{
+  "name": "notify",
+  "version": "1.0.0",
+  "description": "Bell and desktop notification (OSC 777) with a brief, sent as soon as Claude finishes or asks for permission. Needs jq."
+}
