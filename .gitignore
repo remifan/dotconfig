@@ -1,2 +1,4 @@
 lazy-lock.json
 .claude
+# plugins are installed by tpm into ~/.tmux/plugins
+/.tmux/
