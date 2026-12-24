@@ -12,7 +12,9 @@ Back up any existing files first. The SSH workspaces use macOS
 ```sh
 mkdir -p ~/.config/kitty/sessions
 cp kitty/kitty.conf kitty/shortcuts.zsh kitty/ssh-tab-color.sh \
-   kitty/release-mouse.py kitty/workspace.py kitty/ssh-workspace.py ~/.config/kitty/
+   kitty/release-mouse.py kitty/workspace.py kitty/ssh-workspace.py \
+   kitty/workspace-picker.py kitty/quick_open.py kitty/prefix-hints.py \
+   kitty/workspace_menu.py kitty/workspace-colors.conf ~/.config/kitty/
 ```
 
 Add this line once to `~/.zshrc` and start a new shell.
@@ -28,7 +30,9 @@ control other Kitty windows. Use it only with hosts and programs you trust.
 
 ## Windows and workspaces
 
-Press **Cmd+D**, release both keys, then press a key below.
+Press **Cmd+D**, release both keys and pause for 0.4 seconds to see the
+available keys. Press one to act or **Esc** to cancel. If you already know
+the key, press it immediately to skip the panel.
 
 | Key | Action |
 | --- | --- |
@@ -36,13 +40,18 @@ Press **Cmd+D**, release both keys, then press a key below.
 | V / S / Z | Split right, split below, or toggle zoom |
 | H / J / K / L | Focus left, down, up, or right. Hold Shift to move a pane |
 | Space | Return to the previously focused pane |
-| O / P | Open a workspace or save the current window |
+| O / P | Manage workspaces or choose tabs to save |
+| N / Shift+P | Quick Open or save the entire window |
 | R / X | Retry disconnected hosts or confirm closing the current workspace |
 
 **Cmd+Option+Arrow** changes focus directly. **Cmd+R** resizes the focused
 pane or dock. **Cmd+Shift+D** closes it. If mouse movement starts typing
 escape codes after an SSH disconnect, press **Cmd+Shift+R** to stop the
 reports while keeping the screen and scrollback.
+
+Quick Open accepts tmux names, SSH aliases, local directories and one-time
+local commands prefixed with `!`. Use **Tab** to mark results, **Enter** to open,
+or **Ctrl+S** to review a workspace save.
 
 See [SSH workspaces](WORKSPACES.md) for multi-host setup and retry controls.
 

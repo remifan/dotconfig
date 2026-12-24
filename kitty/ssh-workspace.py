@@ -1,4 +1,5 @@
 """Run one managed SSH tab. Only network failures trigger automatic retries."""
+import argparse
 import os
 from pathlib import Path
 import re
@@ -29,9 +30,12 @@ def paint_tab(host):
                     'workspace', str(HERE / 'ssh-tab-color.sh'), host], check=False)
 
 
-def connect(host, name):
+def connect(host, name, attach_only=False):
+    remote = []
+    if name:
+        remote = ['tmux', 'attach-session', '-t', '=' + name] if attach_only else ['tmux', 'new-session', '-A', '-s', name]
     command = ['/usr/bin/ssh', '-t', '-o', 'ConnectTimeout=12', '-o', 'ServerAliveInterval=15',
-               '-o', 'ServerAliveCountMax=3', '--', host, 'tmux', 'new-session', '-A', '-s', name]
+               '-o', 'ServerAliveCountMax=3', '--', host, *remote]
     # With a remote PTY, remote output uses stdout. Mirror local SSH diagnostics.
     output = b''
     with subprocess.Popen(command, stderr=subprocess.PIPE) as child:
@@ -91,16 +95,16 @@ def wait_for_retry(delay, detached, prompt):
                     print(f'Could not remove retry socket ({exc}).', flush=True)
 
 
-def main(host, name='main'):
-    if not re.fullmatch(r'[\w][\w.@-]*', host) or not re.fullmatch(r'[\w][\w-]*', name):
+def main(host, name='main', attach_only=False):
+    if not re.fullmatch(r'[\w][\w.@-]*', host) or (name is not None and not re.fullmatch(r'[\w][\w-]*', name)):
         raise SystemExit('Use an SSH alias and a simple tmux session name.')
     paint_tab(host)
     delay = 2
     while True:
-        print(f'Connecting to {host}   /   tmux {name}', flush=True)
+        print(f'Connecting to {host}' + (f'   /   tmux {name}' if name else ''), flush=True)
         started = time.monotonic()
         try:
-            status, message = connect(host, name)
+            status, message = connect(host, name, attach_only)
         finally:
             # Return to the local screen and stop remote input modes before
             # prompting or waiting for a reconnect. Keep the main scrollback.
@@ -120,7 +124,16 @@ def main(host, name='main'):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--attach-only', action='store_true', help='Attach to an existing tmux session without creating it.')
+    mode.add_argument('--ssh-only', action='store_true', help='Open a remote shell without tmux.')
+    parser.add_argument('host')
+    parser.add_argument('name', nargs='?')
+    args = parser.parse_args()
+    if args.ssh_only and args.name:
+        parser.error('--ssh-only does not take a tmux session name')
     try:
-        main(*sys.argv[1:])
+        main(args.host, None if args.ssh_only else (args.name or 'main'), args.attach_only)
     except KeyboardInterrupt:
         pass
