@@ -7,6 +7,7 @@ Personal configs. Nothing fancy, just what works.
 - **[nvim/](nvim/)** — Neovim config on the built-in `vim.pack`, LSP completion and undotree
   (a submodule: [remifan/nvimconf](https://github.com/remifan/nvimconf)). See its README.
 - **.tmux.conf** — tmux with vi keys, mouse, OSC52 clipboard, kitty/ghostty features and tpm plugins.
+  Windows running a coding agent are named after its session, and **Ctrl-b a** lists the agents of all sessions.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
 - **[claude/notify/](claude/notify/)** — Claude Code plugin: tab highlight and desktop notification with a short brief,
   as soon as Claude finishes or asks for permission.
