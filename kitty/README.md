@@ -14,7 +14,8 @@ mkdir -p ~/.config/kitty/sessions
 cp kitty/kitty.conf kitty/shortcuts.zsh kitty/ssh-tab-color.sh \
    kitty/release-mouse.py kitty/workspace.py kitty/ssh-workspace.py \
    kitty/workspace-picker.py kitty/quick_open.py kitty/prefix-hints.py \
-   kitty/workspace_menu.py kitty/workspace-colors.conf ~/.config/kitty/
+   kitty/workspace_menu.py kitty/workspace-colors.conf kitty/paste-files.py \
+   ~/.config/kitty/
 ```
 
 Add this line once to `~/.zshrc` and start a new shell.
@@ -54,6 +55,25 @@ local commands prefixed with `!`. Use **Tab** to mark results, **Enter** to open
 or **Ctrl+S** to review a workspace save.
 
 See [SSH workspaces](WORKSPACES.md) for multi-host setup and retry controls.
+
+## Pasting images and files over SSH
+
+**Cmd+Shift+V** pastes the image on the Mac's clipboard, or the files copied in
+Finder (PDFs, text, images, ...), as file paths. In an SSH pane they are first
+copied to a new folder in `/tmp` on that host, so Claude Code and other programs
+there can open them, also inside tmux. Only your user can read the folder.
+
+Special characters in file names become `_`. HEIC photos are converted to JPEG,
+TIFF and BMP images to PNG. Folders are left out. If it takes longer than a
+second, the pane shows the progress, and **Esc** cancels.
+
+Each paste also deletes your earlier paste folders on that host once they are a
+week old. Copy a file elsewhere to keep it.
+
+It opens a second SSH connection, which must work without asking for a password
+(keys, an agent or Tailscale SSH). For an SSH session started from within another
+one, the files go to the first host. Mosh, and SSH inside a tmux on the Mac, are
+not supported.
 
 ## SSH tab colors
 

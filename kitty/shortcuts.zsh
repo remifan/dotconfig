@@ -50,7 +50,7 @@ pair 'Cmd+Opt+Arrow' 'Focus neighbor' 'Cmd+T' 'New tab'
 pair 'Cmd+R' 'Resize' 'Cmd+Shift+[' 'Previous tab'
 pair 'Cmd+Shift+D' 'Close pane or dock' 'Cmd+Shift+]' 'Next tab'
 pair 'Cmd+Enter' 'New pane' 'Cmd+W' 'Close tab'
-pair 'Cmd+Shift+R' 'Stop mouse codes' '' ''
+pair 'Cmd+Shift+R' 'Stop mouse codes' 'Cmd+Shift+V' 'Paste image or files'
 while read -rsk1 key; do
     [[ $key == $'\e' || $key == [qQ] ]] && break
 done
