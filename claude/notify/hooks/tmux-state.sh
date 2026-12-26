@@ -1,11 +1,58 @@
 #!/bin/sh
-# Keep Claude's state in the option @agent-state of its tmux pane: "asks", "done"
-# or nothing. .tmux.conf shows it, and clears it once you visit the pane.
-[ -n "$TMUX_PANE" ] || exit 0
-exec </dev/null >/dev/null 2>&1
-if [ -z "$1" ]; then
-    tmux set-option -pu -t "$TMUX_PANE" @agent-state
-elif ! tmux list-clients -F '#{pane_id} #{client_flags}' | grep -q "^$TMUX_PANE .*focused"; then
-    tmux set-option -p -t "$TMUX_PANE" @agent-state "$1" # (You are not looking at it.)
+# Claude needs you ("asks") or has finished ("done"): send a notification. Needs jq.
+#
+# In tmux it also marks the pane, which .tmux.conf shows until you visit it. The
+# notification then comes from every session, also if no terminal is attached to it:
+# a bubble if you are in kitty (bubble.sh), or else one desktop notification for all
+# agents (desktop.sh). A click on either jumps to the agent. Without an argument:
+# remove the mark.
+state=$1
+
+if [ -z "$state" ]; then
+    [ -z "$TMUX_PANE" ] || tmux set-option -pu -t "$TMUX_PANE" @agent-state </dev/null >/dev/null 2>&1
+    exit 0
 fi
+
+# The title for outside tmux, and the text.
+input=$(jq -r '
+    def clean: gsub("[*`#;]|[[:cntrl:]]+"; " ") | gsub(" +"; " ") | ltrimstr(" ") | .[:160];
+    "Claude · \(.cwd // "" | split("/") | last // "" | clean)",
+    (if .hook_event_name == "Stop" then .last_assistant_message // "" | if . == "" then "Finished" else . end
+    elif .hook_event_name == "PermissionRequest" then
+        "Needs permission: \(.tool_name // "tool") \(.tool_input | .description? // .command? // .file_path? // "")"
+    else .message // "Needs your input" end | clean)')
+title=${input%%
+*} text=${input#*
+}
+
+if [ -z "$TMUX_PANE" ]; then
+    jq -nc --arg title "$title" --arg text "$text" '{terminalSequence: "\u0007\u001b]777;notify;\($title);\($text)\u0007"}'
+    exit 0
+fi
+
+exec </dev/null >/dev/null 2>&1
+
+# The terminal you are in, or else the one you used last.
+set -- $(tmux list-clients -f '#{client_tty}' -F "#{m:*focused*,#{client_flags}} #{client_activity} #{pane_id} \
+#{client_termname} #{client_tty} #{client_width} #{client_cell_width} #{client_cell_height}" | sort -r | head -n 1)
+focused=$1 shown=$3 term=$4 tty=$5
+if [ "$focused $shown" = "1 $TMUX_PANE" ]; then
+    printf '\a' >"$tty" # You are looking at it.
+    exit 0
+fi
+tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$(date +%s)"
+[ -n "$tty" ] || exit 0
+
+title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{s/^[^ -~] //:pane_title}')
+case $term in
+*kitty*)
+    style=$(tmux show-options -gqv "@$state-style")
+    [ "$focused" = 1 ] && "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
+        "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" ||
+        "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text"
+    ;;
+*)
+    printf '\a\033]777;notify;%s;%s\a' "$(printf %s "$title" | tr ';' ' ')" "$text" >"$tty"
+    ;;
+esac
 exit 0

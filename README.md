@@ -9,10 +9,13 @@ Personal configs. Nothing fancy, just what works.
 - **.tmux.conf** — tmux with vi keys, mouse, OSC52 clipboard, kitty/ghostty features and tpm plugins.
   Windows running a coding agent are named after its session, and **Ctrl-b a** lists the agents of all sessions.
   With the notify plugin below, Claude Code tabs turn yellow when it needs you and green when it's finished, until
-  you visit them.
+  you visit them. For other sessions, a label in the top right corner shows the same; click it to jump there.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
-- **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and desktop notification with a short brief,
-  as soon as Claude finishes or asks for permission.
+- **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon as
+  Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so one
+  kitty tab per host is enough. In kitty you get a bubble in the top right corner. While you are in another app, a
+  single desktop notification lists all agents that wait, and goes away when you come back. A click on either jumps
+  to the agent.
 
 ## Setup
 
@@ -33,9 +36,9 @@ mkdir -p ~/.claude/skills
 ln -s "$PWD/claude/notify" ~/.claude/skills/notify
 ```
 
-The notifications use OSC 777, which kitty and Ghostty support. Inside tmux they need 3.4 or later and
-`allow-passthrough all`, set in `.tmux.conf`. Turn off **Local notifications** in Claude Code's `/config`, or its
-built-in notifier may send a second one later.
+The bubble needs kitty, tmux, and ImageMagick with Pango (`convert -list format | grep PANGO`) on the host. Otherwise
+you get desktop notifications (OSC 99 in kitty, OSC 777, one for each event, elsewhere). Inside tmux they need 3.4 or later. Turn off
+**Local notifications** in Claude Code's `/config`, or its built-in notifier may send a second one later.
 
 Open nvim: `vim.pack` installs the plugins, then a picker asks which language servers to install.
 

@@ -1,5 +1,5 @@
 {
   "name": "notify",
-  "version": "1.1.0",
-  "description": "Bell and desktop notification (OSC 777) with a brief, sent as soon as Claude finishes or asks for permission. In tmux it also marks the pane, for the tab colours in .tmux.conf. Needs jq."
+  "version": "1.2.0",
+  "description": "Notification with a brief as soon as Claude finishes or asks for permission. In tmux it comes from every session, as a bubble in kitty or on the desktop, a click jumps to the pane, and the pane is marked for the colours in .tmux.conf. Needs jq."
 }
