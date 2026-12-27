@@ -10,7 +10,8 @@
 state=$1
 
 if [ -z "$state" ]; then
-    [ -z "$TMUX_PANE" ] || tmux set-option -pu -t "$TMUX_PANE" @agent-state </dev/null >/dev/null 2>&1
+    [ -z "$TMUX_PANE" ] || tmux set-option -pu -t "$TMUX_PANE" @agent-state \; \
+        if-shell -F '#{@button}' 'run-shell -b "#{@button}"' </dev/null >/dev/null 2>&1
     exit 0
 fi
 
@@ -44,7 +45,8 @@ fi
 tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$(date +%s)" \; \
     set-option -p -t "$TMUX_PANE" @agent-text "$text" \; \
     set-option -goq @agent-name '#{s/^[^ -~] //:pane_title}' \; \
-    set-option -g @jump "'${0%/*}/jump.sh'" \; set-option -g @agent-menu "'${0%/*}/menu.sh'" # (what clicks run)
+    set-option -g @jump "'${0%/*}/jump.sh'" \; set-option -g @agent-menu "'${0%/*}/menu.sh'" \; \
+    set-option -g @button "'${0%/*}/button.sh'" \; run-shell -b "#{@button}" # (what clicks and hooks run)
 [ -n "$tty" ] || exit 0
 
 title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{E:@agent-name}')
