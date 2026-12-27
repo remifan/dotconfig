@@ -40,7 +40,8 @@ if [ "$focused $shown" = "1 $TMUX_PANE" ]; then
     printf '\a' >"$tty" # You are looking at it.
     exit 0
 fi
-tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$(date +%s)"
+tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$(date +%s)" \; \
+    set-option -g @jump "'${0%/*}/jump.sh'" # (what a click runs)
 [ -n "$tty" ] || exit 0
 
 title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{s/^[^ -~] //:pane_title}')

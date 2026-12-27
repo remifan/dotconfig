@@ -15,7 +15,7 @@ Personal configs. Nothing fancy, just what works.
   Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so one
   kitty tab per host is enough. In kitty you get a bubble in the top right corner. While you are in another app, a
   single desktop notification lists all agents that wait, and goes away when you come back. A click on either jumps
-  to the agent.
+  to the agent: in the kitty tab that already shows its session (this needs `allow_remote_control`), or else in this one.
 
 ## Setup
 

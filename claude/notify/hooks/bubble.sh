@@ -29,7 +29,7 @@ line() {
 w=$((columns * cw)) h=$((rows * ch)) file=$(mktemp) || exit 1
 trap 'rm -f "$file"' EXIT
 convert -size ${w}x$h xc:none -fill "$bg" -stroke "$fg" \
-    -draw "stroke-opacity 0.35 roundrectangle 1,$((ch * 10 / 9)) $((w - cw / 2)),$((ch * 26 / 9)) $((ch / 4)),$((ch / 4))" \
+    -draw "stroke-opacity 0.35 rectangle 1,$((ch * 10 / 9)) $((w - cw / 2)),$((ch * 26 / 9))" \
     -background none -define pango:ellipsize=end -define pango:wrap=char -size $((w - 3 * cw))x$((ch * 9 / 10)) \
     \( "$(line $((ch * 58 / 100)) "$fg" bold "$8")" \) -geometry +$cw+$((ch * 128 / 100)) -composite \
     \( "$(line $((ch * 52 / 100)) '#c8c8c8' normal "$9")" \) -geometry +$cw+$((ch * 205 / 100)) -composite \
