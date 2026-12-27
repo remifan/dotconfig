@@ -5,17 +5,7 @@
 tty=$1 pane=$2
 exec </dev/null 2>/dev/null
 
-# Where a client of tmux comes from, over SSH.
-from() { tr '\0' '\n' <"/proc/$1/environ" | sed -n 's/^SSH_CONNECTION=\([^ ]*\).*/\1/p'; }
-
-here=$(tmux list-clients -f "#{==:#{client_tty},$tty}" -F '#{client_pid}')
-other=$(tmux list-clients -t "$(tmux display-message -p -t "$pane" '#{session_id}')" \
-    -F "#{==:#{client_tty},$tty} #{client_activity} #{client_pid} #{client_tty} #{client_termname}" | sort -r |
-    while read -r same _ pid client term; do
-        [ "$same" = 0 ] || break # (it is shown right here)
-        case $term in *kitty*) [ "$(from "$pid")" != "$(from "$here")" ] || { echo "$client"; break; } ;; esac
-    done)
-
+other=$("${0%/*}/tab.sh" "$tty" "$pane")
 if [ -n "$other" ]; then
     printf '\033P@kitty-cmd{"cmd":"focus-window","version":[0,26,0],"no_response":true}\033\\' >"$other"
     # Is it in front now? If not, remote control is off, or its connection is dead.

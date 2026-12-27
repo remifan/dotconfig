@@ -30,6 +30,5 @@ fi
 tmux set-option -s 'user-keys[0]' "$(printf '\033]99;i=%s;\033\\' $id)" \; set-option -g @desktop-pane "$pane" \; \
     bind-key -n User0 run-shell -b "#{@jump} #{client_tty} '#{@desktop-pane}'" \; set-option -g @desktop-hide "'$0' hide $tty"
 base64() { printf %s "$1" | command base64 | tr -d '\n'; }
-[ -n "$how" ] || printf '\a' >"$tty"
 printf '\033]99;i=%s:d=0:e=1:a=focus,report%s;%s\033\\\033]99;i=%s:p=body:e=1;%s\033\\' \
     $id "$how" "$(base64 "$title")" $id "$(base64 "$text")" >"$tty"

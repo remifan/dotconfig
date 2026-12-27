@@ -46,7 +46,7 @@ light=$(png \( -size ${box_h}x$((band / 2)) gradient:"${fg}00"-"${fg}58" \) \( +
 
 now=$(date +%s%N) left=$((total - columns))
 {
-    printf '\a\0337\033[1;%sH' $((left + 1))
+    printf '\0337\033[1;%sH' $((left + 1))
     control="a=T,f=100,i=$image,p=1,q=2,C=1,z=1,"
     while IFS= read -r chunk || [ -n "$chunk" ]; do
         printf '\033_G%sm=1;%s\033\\' "$control" "$chunk"

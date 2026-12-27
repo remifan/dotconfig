@@ -47,6 +47,9 @@ tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$T
 title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{s/^[^ -~] //:pane_title}')
 case $term in
 *kitty*)
+    # Ring in the tab that shows the agent: kitty marks that one with a bell.
+    tab=$("${0%/*}/tab.sh" "$tty" "$TMUX_PANE")
+    printf '\a' >"${tab:-$tty}"
     style=$(tmux show-options -gqv "@$state-style")
     [ "$focused" = 1 ] && "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
         "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" ||
