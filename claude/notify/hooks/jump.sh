@@ -9,14 +9,22 @@ other=$("${0%/*}/tab.sh" "$tty" "$pane")
 if [ -n "$other" ]; then
     # (First its window, or the one it shows now would count as visited.)
     tmux select-window -t "$pane" \; select-pane -t "$pane"
-    printf '\033P@kitty-cmd{"cmd":"focus-window","version":[0,26,0],"no_response":true}\033\\' >"$other"
-    # Is it in front now? If not, remote control is off, or its connection is dead.
-    # (Ask before switching it: that also makes tmux count it as focused.)
-    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        # Ask again now and then, as a request can get lost.
+        case $try in 1 | 6 | 11)
+            printf '\033P@kitty-cmd{"cmd":"focus-window","version":[0,26,0],"no_response":true}\033\\' >"$other" &
+            ;;
+        esac
         sleep 0.1
-        [ -n "$(tmux list-clients -f "#{&&:#{==:#{client_tty},$other},#{m:*focused*,#{client_flags}}}")" ] || continue
-        tty=$other
-        break
+        # Is it in front now, instead of this one? (tmux counts one that was never in front as focused, too.)
+        focused=" $(tmux list-clients -f '#{m:*focused*,#{client_flags}}' -F '#{client_tty}' | tr '\n' ' ')"
+        case $focused in *" $tty "*) ;; *" $other "*) exit 0 ;; esac
     done
+    case $focused in *" $tty "*) ;; *) exit 0 ;; esac # (You went elsewhere meanwhile.)
+    # Remote control is off, or its connection is dead. Don't take over this terminal unasked.
+    tmux if-shell -F "#{&&:#{@bubble},#{==:#{@bubble-tty},$tty}}" 'run-shell "#{@bubble-hide}"' # (it would cover the menu)
+    tmux display-menu -MO -c "$tty" -x R -y S -T " #{s/[#]//:session_name} is in another tab, which doesn't answer " -t "$pane" -- \
+        "Stay here" "" "" "Open it in this tab too" "" "switch-client -c '$tty' -t '$pane'"
+    exit 0
 fi
 tmux switch-client -c "$tty" -t "$pane"
