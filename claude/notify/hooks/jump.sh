@@ -7,6 +7,8 @@ exec </dev/null 2>/dev/null
 
 other=$("${0%/*}/tab.sh" "$tty" "$pane")
 if [ -n "$other" ]; then
+    # (First its window, or the one it shows now would count as visited.)
+    tmux select-window -t "$pane" \; select-pane -t "$pane"
     printf '\033P@kitty-cmd{"cmd":"focus-window","version":[0,26,0],"no_response":true}\033\\' >"$other"
     # Is it in front now? If not, remote control is off, or its connection is dead.
     # (Ask before switching it: that also makes tmux count it as focused.)
