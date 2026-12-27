@@ -4,9 +4,9 @@
 #
 # In tmux it also marks the pane, which .tmux.conf shows until you visit it. The
 # notification then comes from every session, also if no terminal is attached to it:
-# a bubble if you are in kitty (bubble.sh), or else one desktop notification for all
-# agents (desktop.sh). A click on either jumps to the agent. Without an argument:
-# remove the mark.
+# a bubble in kitty (bubble.sh) and, unless you are in kitty, one desktop notification
+# for all agents (desktop.sh). A click on either jumps to the agent. Without an
+# argument: remove the mark.
 state=$1
 
 if [ -z "$state" ]; then
@@ -59,11 +59,13 @@ case $term in
     tab=$("${0%/*}/tab.sh" "$tty" "$TMUX_PANE")
     printf '\a' >"${tab:-$tty}"
     style=$(tmux show-options -gqv "@$state-style")
-    [ "$focused" != 0 ] && [ "$shown" != "$TMUX_PANE" ] && "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" \
-        "$TMUX_PANE" "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" && [ "$focused" = 2 ] && exit 0
-    when=always
-    [ "$focused" != 1 ] || when=unfocused # (kitty knows.)
-    "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text" $when
+    # You may see kitty without being in it, so the bubble comes in any case. The desktop
+    # notification is left to kitty, which knows for sure whether you are in this tab.
+    when=unfocused
+    [ "$shown" = "$TMUX_PANE" ] || "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
+        "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" || when=always
+    [ "$focused $when" = "2 unfocused" ] ||
+        "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text" $when
     ;;
 *)
     printf '\a\033]777;notify;%s;%s\a' "$(printf %s "$title" | tr ';' ' ')" "$text" >"$tty"

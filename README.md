@@ -14,13 +14,13 @@ Personal configs. Nothing fancy, just what works.
   more (in kitty, a light moves over it). Click a label to jump there; click **+2**, or right-click any label, for a
   menu of all agents that wait, with their messages.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
-- **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon as
-  Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so one
-  kitty tab per host is enough. In kitty you get a bubble in the top right corner. While you are in another app, a
-  single desktop notification lists all agents that wait, and goes away when you come back. A click on either jumps
-  to the agent: in the kitty tab that already shows its session (this needs `allow_remote_control`; if that tab
-  doesn't answer, you can choose), or in this one if there is none.
-  That tab also gets kitty's 🔔, so you can find it without a click.
+- **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon
+  as Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so
+  one kitty tab per host is enough. In kitty you get a bubble in the top right corner. While you are in another app,
+  you also get a single desktop notification, which lists all agents that wait and goes away when you come back. A
+  click on either jumps to the agent: in the kitty tab that already shows its session (this needs
+  `allow_remote_control`; if that tab doesn't answer, you can choose), or in this one if there is none. That tab also
+  gets kitty's 🔔, so you can find it without a click.
 
 - **[codex/](codex/)** — hooks that give Codex the same notifications and tab colours, in tmux.
 
