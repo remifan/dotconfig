@@ -34,11 +34,14 @@ fi
 
 exec </dev/null >/dev/null 2>&1
 
-# The terminal you are in, or else the one you used last.
-set -- $(tmux list-clients -f '#{client_tty}' -F "#{m:*focused*,#{client_flags}} #{client_activity} #{pane_id} \
+# The terminal you are in, or else the one you used last. Focused is 2: yes, 0: no, or
+# 1: maybe, as tmux says yes for a new terminal until it hears from it, which a tab
+# opened in the background never does.
+set -- $(tmux list-clients -f '#{client_tty}' -F "#{?#{m:*focused*,#{client_flags}},\
+#{?#{e|>:#{client_activity},#{client_created}},2,1},0} #{client_activity} #{pane_id} \
 #{client_termname} #{client_tty} #{client_width} #{client_cell_width} #{client_cell_height}" | sort -r | head -n 1)
 focused=$1 shown=$3 term=$4 tty=$5
-if [ "$focused $shown" = "1 $TMUX_PANE" ]; then
+if [ "$focused $shown" = "2 $TMUX_PANE" ]; then
     printf '\a' >"$tty" # You are looking at it.
     exit 0
 fi
@@ -56,9 +59,11 @@ case $term in
     tab=$("${0%/*}/tab.sh" "$tty" "$TMUX_PANE")
     printf '\a' >"${tab:-$tty}"
     style=$(tmux show-options -gqv "@$state-style")
-    [ "$focused" = 1 ] && "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
-        "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" ||
-        "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text"
+    [ "$focused" != 0 ] && [ "$shown" != "$TMUX_PANE" ] && "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" \
+        "$TMUX_PANE" "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" && [ "$focused" = 2 ] && exit 0
+    when=always
+    [ "$focused" != 1 ] || when=unfocused # (kitty knows.)
+    "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text" $when
     ;;
 *)
     printf '\a\033]777;notify;%s;%s\a' "$(printf %s "$title" | tr ';' ' ')" "$text" >"$tty"
