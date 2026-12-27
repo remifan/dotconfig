@@ -8,7 +8,7 @@ width=$(($(tmux display-message -p -c "$tty" '#{client_width}') - 20))
 [ $width -lt 100 ] || width=100
 # (tmux expands the lines of a menu again, so no # from a name may get into them.)
 agents=$(tmux list-panes -a -f '#{@agent-state}' -F "#{@agent-state} #{@agent-time} #{pane_id} \
-#{=/$width/…:#{s/[#]//:session_name} · #{=/40/…:#{s/[#]//:#{s/^[^ -~] //:pane_title}}}  #[dim]#{s/[#]//:@agent-text}}" |
+#{=/$width/…:#{s/[#]//:session_name} · #{=/40/…:#{s/[#]//:#{E:@agent-name}}}  #[dim]#{s/[#]//:@agent-text}}" |
     sort -k1,1 -k2,2nr | head -n 15)
 [ -n "$agents" ] || exit 0
 

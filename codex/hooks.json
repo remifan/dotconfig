@@ -1,0 +1,20 @@
+{
+  "description": "Notification and tmux tab colour the moment Codex finishes or needs you",
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "~/.claude/skills/notify/hooks/codex.sh done", "async": true, "timeout": 10 }] }
+    ],
+    "PermissionRequest": [
+      { "hooks": [{ "type": "command", "command": "~/.claude/skills/notify/hooks/codex.sh asks", "async": true, "timeout": 10 }] }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^request_user_input$",
+        "hooks": [{ "type": "command", "command": "~/.claude/skills/notify/hooks/codex.sh asks", "async": true, "timeout": 10 }]
+      }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "~/.claude/skills/notify/hooks/codex.sh", "async": true, "timeout": 10 }] }
+    ]
+  }
+}

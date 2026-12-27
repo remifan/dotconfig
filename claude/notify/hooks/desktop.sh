@@ -14,7 +14,7 @@ pane=$3 state=$4 title=$5 text=$6 how=
 
 # Those that need you come first, then the latest.
 agents=$(tmux list-panes -a -f '#{@agent-state}' \
-    -F '#{@agent-state} #{@agent-time} #{pane_id} #{session_name} · #{s/^[^ -~] //:pane_title}' | sort -k1,1 -k2,2nr)
+    -F '#{@agent-state} #{@agent-time} #{pane_id} #{session_name} · #{E:@agent-name}' | sort -k1,1 -k2,2nr)
 asks=$(echo "$agents" | grep -c '^asks ') finished=$(echo "$agents" | grep -c '^done ')
 if [ $((asks + finished)) -gt 1 ]; then
     pane=$(echo "$agents" | head -n 1 | cut -d ' ' -f 3)

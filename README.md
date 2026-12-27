@@ -8,7 +8,7 @@ Personal configs. Nothing fancy, just what works.
   (a submodule: [remifan/nvimconf](https://github.com/remifan/nvimconf)). See its README.
 - **.tmux.conf** — tmux with vi keys, mouse, OSC52 clipboard, kitty/ghostty features and tpm plugins.
   Windows running a coding agent are named after its session, and **Ctrl-b a** lists the agents of all sessions.
-  With the notify plugin below, Claude Code tabs turn yellow when it needs you and green when it's finished, until
+  With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you and green when they're finished, until
   you visit them. For other sessions, a label in the top right corner shows the same; click it to jump there, or
   right-click it for a menu of all agents that wait, with their messages.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
@@ -18,6 +18,8 @@ Personal configs. Nothing fancy, just what works.
   single desktop notification lists all agents that wait, and goes away when you come back. A click on either jumps
   to the agent: in the kitty tab that already shows its session (this needs `allow_remote_control`), or else in this one.
   That tab also gets kitty's 🔔, so you can find it without a click.
+
+- **[codex/](codex/)** — hooks that give Codex the same notifications and tab colours, in tmux.
 
 ## Setup
 
@@ -36,6 +38,13 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 # Claude Code notifications (a link, loaded by new sessions or /reload-plugins; needs jq)
 mkdir -p ~/.claude/skills
 ln -s "$PWD/claude/notify" ~/.claude/skills/notify
+
+# The same for Codex, in tmux (uses the scripts linked above). Codex asks you to trust the hooks.
+ln -s "$PWD/codex/hooks.json" ~/.codex/hooks.json
+# and in ~/.codex/config.toml, so that the hooks find the pane and Codex doesn't notify as well:
+#   [tui]
+#   terminal_title = ["activity", "thread-name", "project-name", "thread-id"]
+#   notifications = false
 ```
 
 The bubble needs kitty, tmux, and ImageMagick with Pango (`convert -list format | grep PANGO`) on the host. Otherwise

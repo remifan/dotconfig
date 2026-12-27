@@ -1,5 +1,6 @@
 #!/bin/sh
 # Claude needs you ("asks") or has finished ("done"): send a notification. Needs jq.
+# (codex.sh calls this for Codex.)
 #
 # In tmux it also marks the pane, which .tmux.conf shows until you visit it. The
 # notification then comes from every session, also if no terminal is attached to it:
@@ -20,7 +21,7 @@ input=$(jq -r '
     (if .hook_event_name == "Stop" then .last_assistant_message // "" | if . == "" then "Finished" else . end
     elif .hook_event_name == "PermissionRequest" then
         "Needs permission: \(.tool_name // "tool") \(.tool_input | .description? // .command? // .file_path? // "")"
-    else .message // "Needs your input" end | clean)')
+    else .message // .tool_input.questions[0].question? // "Needs your input" end | clean)')
 title=${input%%
 *} text=${input#*
 }
@@ -42,10 +43,11 @@ if [ "$focused $shown" = "1 $TMUX_PANE" ]; then
 fi
 tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$(date +%s)" \; \
     set-option -p -t "$TMUX_PANE" @agent-text "$text" \; \
+    set-option -goq @agent-name '#{s/^[^ -~] //:pane_title}' \; \
     set-option -g @jump "'${0%/*}/jump.sh'" \; set-option -g @agent-menu "'${0%/*}/menu.sh'" # (what clicks run)
 [ -n "$tty" ] || exit 0
 
-title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{s/^[^ -~] //:pane_title}')
+title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{E:@agent-name}')
 case $term in
 *kitty*)
     # Ring in the tab that shows the agent: kitty marks that one with a bell.
