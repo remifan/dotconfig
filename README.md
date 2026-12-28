@@ -13,7 +13,8 @@ Personal configs. Nothing fancy, just what works.
   With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you and green when they're finished, until
   you visit them. For other sessions, labels in the top right corner show the same: up to three, then **+2** for two
   more (in kitty, a light moves over it). Click a label to jump there; click **+2**, or right-click any label, for a
-  menu of all agents that wait, with their messages.
+  menu of all agents that wait, with their messages. **Ctrl-b A** goes to the next one: first those that need you, then
+  the latest that has finished.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
 - **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon
   as Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so
