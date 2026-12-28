@@ -6,11 +6,19 @@
 file=
 png() { convert "$@" -define png:exclude-chunks=all PNG32:- | base64 | tr -d '\n'; }
 
+# line <size in pixels> <colour> <weight> <text>: text for box. (ImageMagick itself expands %, \ and &.)
+line() {
+    printf "pango:<span font='Sans %spx' foreground='%s' weight='%s'>%s</span>" "$1" "$2" "$3" \
+        "$(printf %s "$4" | sed 's/&/\&amp;amp;/g; s/</\&amp;lt;/g; s/>/\&amp;gt;/g; s/\\/\\\\/g; s/%/%%/g')"
+}
+
 # box <picture size> <x> <y> <width> <height> [<more for ImageMagick>]
-# Draw it into a temporary file.
+# Draw it into $file, or a temporary one.
 box() {
-    [ -n "$file" ] || file=$(mktemp) || exit 1
-    trap 'rm -f "$file"' EXIT
+    if [ -z "$file" ]; then
+        file=$(mktemp) || exit 1
+        trap 'rm -f "$file"' EXIT
+    fi
     size=$1 x=$2 y=$3 box_w=$4 box_h=$5
     shift 5
     png -size "$size" xc:none -fill "$bg" -draw "rectangle $x,$y $box_w,$((y + box_h))" \

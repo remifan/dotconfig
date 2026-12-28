@@ -12,17 +12,18 @@ Personal configs. Nothing fancy, just what works.
   back to the previous one, a number key to any other.
   With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you and green when they're finished, until
   you visit them. For other sessions, labels in the top right corner show the same: up to three, then **+2** for two
-  more (in kitty, a light moves over it). Click a label to jump there; click **+2**, or right-click any label, for a
+  more (in kitty they look like small bubbles). Click a label to jump there; click **+2**, or right-click any label, for a
   menu of all agents that wait, with their messages. **Ctrl-b A** goes to the next one: first those that need you, then
   the latest that has finished.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
 - **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon
   as Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so
   one kitty tab per host is enough. In kitty you get a bubble in the top right corner, for 15 seconds (`set -g
-  @bubble-seconds 30` in tmux changes that). While you are in another app, you also get a single desktop notification,
-  which lists all agents that wait and goes away when you come back. A click on either jumps to the agent: in the
-  kitty tab that already shows its session (this needs `allow_remote_control`; if that tab doesn't answer, you can
-  choose), or in this one if there is none. That tab also gets kitty's 🔔, so you can find it without a click.
+  @bubble-seconds 30` in tmux changes that). Then it turns into the label in the corner. While you are in another app,
+  you also get a single desktop notification, which lists all agents that wait and goes away when you come back. A
+  click on either jumps to the agent: in the kitty tab that already shows its session (this needs
+  `allow_remote_control`; if that tab doesn't answer, you can choose), or in this one if there is none. That tab also
+  gets kitty's 🔔, so you can find it without a click.
 
 - **[codex/](codex/)** — hooks that give Codex the same notifications and tab colours, in tmux.
 

@@ -13,7 +13,7 @@ tty=$2
 if [ "$1" = hide ]; then
     [ -z "$3" ] || [ "$3" = "$(tmux show-options -gqv @bubble-time)" ] || exit 0
     hide $image >"$tty"
-    tmux set-option -gu @bubble
+    tmux set-option -gu @bubble \; run-shell -b "#{@button}" # (Now it is a label in the corner.)
     exit 0
 fi
 
@@ -21,12 +21,6 @@ total=$3 cw=$4 ch=$5 pane=$6 style=$7
 [ "$total" -ge $((columns * 2)) ] && [ "$cw" -gt 0 ] && [ "$ch" -gt 0 ] || exit 1
 fg=${style#*fg=} bg=${style#*bg=}
 fg=${fg%%,*} bg=${bg%%,*}
-
-# <size in pixels> <colour> <weight> <text>. (ImageMagick itself expands %, \ and &.)
-line() {
-    printf "pango:<span font='Sans %spx' foreground='%s' weight='%s'>%s</span>" "$1" "$2" "$3" \
-        "$(printf %s "$4" | sed 's/&/\&amp;amp;/g; s/</\&amp;lt;/g; s/>/\&amp;gt;/g; s/\\/\\\\/g; s/%/%%/g')"
-}
 
 # (The box starts a bit below the status line.)
 w=$((columns * cw)) top=$((ch * 10 / 9)) left=$((total - columns)) now=$(date +%s%N)

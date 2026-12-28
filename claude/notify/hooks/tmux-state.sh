@@ -62,6 +62,10 @@ if [ "$focused $shown" = "2 $TMUX_PANE" ]; then
     printf '\a' >"$tty" # You are looking at it.
     exit 0
 fi
+# (With a bubble, the label in the corner waits until that is gone.)
+bubble=
+case $term in *kitty*) [ "$shown" = "$TMUX_PANE" ] || bubble=$TMUX_PANE ;; esac
+[ -z "$bubble" ] || tmux set-option -g @bubble-tty "$tty" \; set-option -g @bubble "$bubble"
 tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$(date +%s)" \; \
     set-option -p -t "$TMUX_PANE" @agent-text "$text" \; \
     set-option -goq @agent-name '#{s/^[^ -~] //:pane_title}' \; \
@@ -79,8 +83,11 @@ case $term in
     # You may see kitty without being in it, so the bubble comes in any case. The desktop
     # notification is left to kitty, which knows for sure whether you are in this tab.
     when=unfocused
-    [ "$shown" = "$TMUX_PANE" ] || "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
-        "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" || when=always
+    [ -z "$bubble" ] || "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
+        "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" || {
+        when=always
+        tmux set-option -gu @bubble \; run-shell -b "#{@button}"
+    }
     [ "$focused $when" = "2 unfocused" ] ||
         "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text" $when
     ;;
