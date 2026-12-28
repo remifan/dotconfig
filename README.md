@@ -8,7 +8,8 @@ Personal configs. Nothing fancy, just what works.
   (a submodule: [remifan/nvimconf](https://github.com/remifan/nvimconf)). See its README.
 - **.tmux.conf** — tmux with vi keys, mouse, OSC52 clipboard, kitty/ghostty features and tpm plugins.
   Windows running a coding agent are named after its session, and **Ctrl-b a** lists the agents of all sessions
-  (choose one to go to the kitty tab that shows it).
+  (choose one to go to the kitty tab that shows it). **Ctrl-b s** lists the sessions, the last used first: **Enter** goes
+  back to the previous one, a number key to any other.
   With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you and green when they're finished, until
   you visit them. For other sessions, labels in the top right corner show the same: up to three, then **+2** for two
   more (in kitty, a light moves over it). Click a label to jump there; click **+2**, or right-click any label, for a
