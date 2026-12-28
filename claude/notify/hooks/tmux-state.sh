@@ -7,7 +7,23 @@
 # a bubble in kitty (bubble.sh) and, unless you are in kitty, one desktop notification
 # for all agents (desktop.sh). A click on either jumps to the agent. Without an
 # argument: remove the mark.
-state=$1
+state=$1 input=
+
+# A background session doesn't know its pane: it is the one it was sent to the background
+# from, or that has it open with "claude attach". (Linux only, as this needs /proc.)
+if [ -z "$TMUX_PANE" ] && [ -d /proc/self ]; then
+    input=$(cat)
+    set -- $(cat "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/sessions/*.json 2>/dev/null |
+        jq -rs --arg id "$(printf %s "$input" | jq -r .session_id)" \
+            '(map(select(.sessionId == $id))[0].jobId // empty) as $job |
+            $job, (.[] | select(.parkedJobId == $job).pid)' 2>/dev/null)
+    job=$1
+    for pid in ${job:+$(pgrep -f "claude attach $job")} "$@"; do
+        [ "$pid" != "$job" ] && [ -r "/proc/$pid/environ" ] || continue
+        eval "$(tr '\0' '\n' <"/proc/$pid/environ" | sed -n "s/^\(TMUX\|TMUX_PANE\)=\([%/a-zA-Z0-9_,.-]*\)$/export \1='\2'/p")"
+        [ -z "$TMUX_PANE" ] || break
+    done
+fi
 
 if [ -z "$state" ]; then
     [ -z "$TMUX_PANE" ] || tmux set-option -pu -t "$TMUX_PANE" @agent-state \; \
@@ -16,7 +32,8 @@ if [ -z "$state" ]; then
 fi
 
 # The title for outside tmux, and the text.
-input=$(jq -r '
+[ -n "$input" ] || input=$(cat)
+input=$(printf %s "$input" | jq -r '
     def clean: gsub("[*`#;]|[[:cntrl:]]+"; " ") | gsub(" +"; " ") | ltrimstr(" ") | .[:160];
     "Claude · \(.cwd // "" | split("/") | last // "" | clean)",
     (if .hook_event_name == "Stop" then .last_assistant_message // "" | if . == "" then "Finished" else . end
