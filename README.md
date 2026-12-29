@@ -18,9 +18,10 @@ Personal configs. Nothing fancy, just what works.
   the latest that has finished.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
 - **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon
-  as Claude finishes or asks for permission. In tmux it covers every session, also those that no terminal shows, so
+  as Claude finishes or needs you: a permission, a question, a usage limit. In tmux it covers every session, also those that no terminal shows, so
   one kitty tab per host is enough. In kitty you get a bubble in the top right corner, for 15 seconds (`set -g
-  @bubble-seconds 30` in tmux changes that). Then it turns into the label in the corner. While you are in another app,
+  @bubble-seconds 30` in tmux changes that). Then it turns into the label in the corner. Some prompts are blocked if you
+  don't answer in time: their bubble says until when, and stays that long. While you are in another app,
   you also get a single desktop notification, which lists all agents that wait and goes away when you come back. A
   click on either jumps to the agent: in the kitty tab that already shows its session (this needs
   `allow_remote_control`; if that tab doesn't answer, you can choose), or in this one if there is none. That tab also

@@ -1,11 +1,11 @@
 #!/bin/sh
 # Draw a notification in the top right corner of a kitty that shows tmux:
-#   bubble.sh show <tty> <columns> <cell width> <cell height> <pane> <style> <title> <text>
+#   bubble.sh show <tty> <columns> <cell width> <cell height> <pane> <style> <title> <text> [<seconds>]
 #   bubble.sh hide <tty> [<time it was shown>]
 # It is a picture above the text, so it takes no keys. It starts in the first row,
 # transparent over the status line, as pictures inside a pane scroll with its text.
 # .tmux.conf handles the click and hides it early, or else it stays for 15 seconds (or
-# @bubble-seconds). Needs ImageMagick with Pango.
+# @bubble-seconds; with <seconds>, nothing less urgent replaces it). Needs ImageMagick with Pango.
 image=7755 columns=44 rows=3 tint=70
 . "${0%/*}/picture.sh"
 
@@ -13,7 +13,7 @@ tty=$2
 if [ "$1" = hide ]; then
     [ -z "$3" ] || [ "$3" = "$(tmux show-options -gqv @bubble-time)" ] || exit 0
     hide $image >"$tty"
-    tmux set-option -gu @bubble \; run-shell -b "#{@button}" # (Now it is a label in the corner.)
+    tmux set-option -gu @bubble \; set-option -gu @bubble-urgent \; run-shell -b "#{@button}" # (Now it is a label in the corner.)
     exit 0
 fi
 
@@ -30,6 +30,6 @@ box ${w}x$((rows * ch)) 1 $top $((w - cw / 2 - 1)) $((ch * 26 / 9 - top)) \
     \( "$(line $((ch * 58 / 100)) '#c8c8c8' normal "$9")" \) -geometry +$cw+$((ch * 200 / 100)) -composite
 show $image $((left + 1)) 1 $((box_w / 6)) 20 1600 | send "$tty"
 
-hide="'$0' hide $tty" seconds=$(tmux show-options -gqv @bubble-seconds)
+hide="'$0' hide $tty" seconds=${10:-$(tmux show-options -gqv @bubble-seconds)}
 tmux set-option -g @bubble "$pane" \; set-option -g @bubble-tty "$tty" \; set-option -g @bubble-left $left \; \
-    set-option -g @bubble-time "$now" \; set-option -g @bubble-hide "$hide" \; run-shell -b -d ${seconds:-15} "$hide $now"
+    set-option -g @bubble-urgent "${10}" \; set-option -g @bubble-time "$now" \; set-option -g @bubble-hide "$hide" \; run-shell -b -d ${seconds:-15} "$hide $now"
