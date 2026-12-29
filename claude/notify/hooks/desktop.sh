@@ -1,6 +1,6 @@
 #!/bin/sh
 # One desktop notification from kitty for all agents that wait for you in tmux:
-#   desktop.sh show <tty> <pane> <asks|done> <title> <text> <always|unfocused>
+#   desktop.sh show <tty> <pane> <asks|broken|done> <title> <text> <always|unfocused>
 #   desktop.sh hide <tty>
 # It is updated in place, without a sound if one more agent has just finished. A click
 # jumps to the first agent in the list. .tmux.conf removes it once you are back in the
@@ -16,15 +16,15 @@ pane=$3 state=$4 title=$5 text=$6 when=$7 how=
 # Those that need you come first, then the latest.
 agents=$(tmux list-panes -a -f '#{@agent-state}' \
     -F '#{@agent-state} #{@agent-time} #{pane_id} #{session_name} · #{E:@agent-name}' | sort -k1,1 -k2,2nr)
-asks=$(echo "$agents" | grep -c '^asks ') finished=$(echo "$agents" | grep -c '^done ')
-if [ $((asks + finished)) -gt 1 ]; then
+if [ "$(echo "$agents" | wc -l)" -gt 1 ]; then
     pane=$(echo "$agents" | head -n 1 | cut -d ' ' -f 3)
-    text=$(echo "$agents" | head -n 8 | sed 's/^asks [^ ]* [^ ]*/!/; s/^done [^ ]* [^ ]*/✓/')
-    title="$asks need you, $finished finished"
-    [ "$asks" != 1 ] || title="1 needs you, $finished finished"
-    [ "$finished" != 0 ] || title="$asks agents need you"
-    [ "$asks" != 0 ] || title="$finished agents have finished"
-    [ "$state" = asks ] || [ -z "$(tmux show-options -gqv @desktop-hide)" ] || how=:s=c2lsZW50 # ("silent")
+    text=$(echo "$agents" | head -n 8 | sed 's/^asks [^ ]* [^ ]*/!/; s/^broken [^ ]* [^ ]*/✗/; s/^done [^ ]* [^ ]*/✓/')
+    # "2 agents have finished", or "1 needs you, 1 failed, 2 finished".
+    count() { echo "$agents" | grep -c "^$1 "; }
+    title=$(echo "$(count asks) need you, $(count broken) failed, $(count done) finished" |
+        sed 's/^0 [^,]*, //; s/^0 [^,]*, //; s/, 0 [^,]*//g; s/^1 need /1 needs /
+            /,/!{ s/ / agents /; s/ f/ have f/; }')
+    [ "$state" != done ] || [ -z "$(tmux show-options -gqv @desktop-hide)" ] || how=:s=c2lsZW50 # ("silent")
 fi
 
 # On a click, kitty sends back the id. That is a key for tmux.

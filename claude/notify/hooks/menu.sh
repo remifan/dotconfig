@@ -1,6 +1,6 @@
 #!/bin/sh
 # A menu of all agents that wait for you, in tmux: menu.sh <tty>
-# Those that need you come first, then the latest. Choose one to jump to it.
+# Those that need you come first, then those that failed, then the latest. Choose one to jump to it.
 tty=$1
 exec </dev/null 2>/dev/null
 
@@ -17,7 +17,7 @@ set --
 while read -r state _ pane line; do
     if [ "$state" != "$group" ]; then
         group=$state heading="needs you"
-        [ "$state" = asks ] || heading=finished
+        case $state in broken) heading=failed ;; done) heading=finished ;; esac
         set -- "$@" "-#[#{@$state-style}] $heading " "" ""
     fi
     n=$((n + 1)) key=$n

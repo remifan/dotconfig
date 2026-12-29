@@ -1,6 +1,6 @@
 #!/bin/sh
 # Go to a pane, after a click or a key: jump.sh <tty of the terminal you are in> [<pane>]
-# Without a pane: to the next agent that waits, first those that need you, then the latest.
+# Without a pane: to the next agent that waits, first those that need you, then those that failed, then the latest.
 # If another kitty tab or window on the same computer already shows its session, go
 # there (needs allow_remote_control in kitty.conf). Otherwise switch this terminal to it.
 tty=$1 pane=$2

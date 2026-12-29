@@ -1,5 +1,6 @@
 #!/bin/sh
-# Claude needs you ("asks") or has finished ("done"): send a notification. Needs jq.
+# Claude needs you ("asks"), has stopped with an API error ("broken") or has finished
+# ("done"): send a notification. Needs jq. (Sorted by name, the most urgent comes first.)
 # (codex.sh calls this for Codex.)
 #
 # In tmux it also marks the pane, which .tmux.conf shows until you visit it. The
@@ -36,12 +37,16 @@ fi
 # The kind of prompt, the title for outside tmux, and the text.
 [ -n "$input" ] || input=$(cat)
 input=$(printf %s "$input" | jq -r '
+    # (If a subagent fails, Claude hears of it and goes on.)
+    if .hook_event_name == "StopFailure" and .agent_id then empty else . end |
     def clean: gsub("[*`#;]|[[:cntrl:]]+"; " ") | gsub(" +"; " ") | ltrimstr(" ") | .[:160];
     .notification_type // "", "Claude · \(.cwd // "" | split("/") | last // "" | clean)",
     (if .hook_event_name == "Stop" then .last_assistant_message // "" | if . == "" then "Finished" else . end
+    elif .hook_event_name == "StopFailure" then .last_assistant_message // "API Error: \(.error)"
     elif .hook_event_name == "PermissionRequest" then
         "Needs permission: \(.tool_name // "tool") \(.tool_input | .description? // .command? // .file_path? // "")"
     else .message // .tool_input.questions[0].question? // "Needs your input" end | clean)')
+[ -n "$input" ] || exit 0
 kind=${input%%
 *} input=${input#*
 }

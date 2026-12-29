@@ -1,5 +1,5 @@
 {
-  "description": "Notification and tmux tab colour the moment Claude finishes or needs you",
+  "description": "Notification and tmux tab colour the moment Claude finishes, fails or needs you",
   "hooks": {
     "Stop": [
       {
@@ -7,6 +7,16 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/tmux-state.sh done"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/tmux-state.sh broken"
           }
         ]
       }

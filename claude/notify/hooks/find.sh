@@ -34,8 +34,7 @@ list() {
     agent='#{m/r:#{@agents},#{pane_current_command}}'
     tmux list-panes -a -f "#{||:$agent,#{&&:#{pane_active},#{==:#{E:@window-agents},}}}" -F "#{E:@recent}$tab\
 #{window_active}$tab#{window_index}$tab#{pane_id}$tab#{p15:#{=14:session_name}:#{window_index}}$tab\
-#{E:@recent-label}$tab#{?#{==:#{@agent-state},asks},#[#{@asks-style}]needs you#[default],\
-#{?#{==:#{@agent-state},done},#[#{@done-style}]finished#[default] ,         }}$tab#{p9:pane_current_command}$tab\
+#{E:@recent-label}$tab#{E:@agent-label}#{p9:pane_current_command}$tab\
 #{?$agent,#{E:@agent-name},#{b:pane_current_path}}" |
         awk '{ match($0, /^x*/); print (RLENGTH ? RLENGTH : 9999) substr($0, RLENGTH + 1) }' |
         sort -t "$tab" -k 1,1n -k 2,2nr -k 3,3n | cut -f 4- | colours
@@ -43,7 +42,7 @@ list() {
 
 # The agents that wait for you, as they may be further down in the list.
 waiting() {
-    for state in "asks needs you" "done finished"; do
+    for state in "asks needs you" "broken failed" "done finished"; do
         windows=$(tmux list-panes -a -f "#{==:#{@agent-state},${state%% *}}" -F '#{session_name}:#{window_index}' | tr '\n' ' ')
         [ -z "$windows" ] || printf '#[%s] %s #[default] %s  ' \
             "$(tmux show-options -gv "@${state%% *}-style")" "${state#* }" "$windows"
