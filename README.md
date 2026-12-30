@@ -17,7 +17,7 @@ Personal configs. Nothing fancy, just what works.
   a tile to go there (or arrows and **Enter**, or its digit or letter), **Space** or a right click marks it, **v** switches
   between all agents, those that wait for you, and those you marked, and **q** goes back (needs Python 3 and the notify
   plugin).
-  With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you, red when Claude has stopped with an
+  With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you, red when they have stopped with an
   API error, and green when they're finished, until you visit them. For other sessions, labels in the top right corner show the same: up to three, then **+2** for two
   more (in kitty they look like small bubbles). Click a label to jump there; click **+2**, or right-click any label, for a
   menu of all agents that wait, with their messages. **Ctrl-b A** goes to the next one: first those that need you, then
@@ -34,7 +34,8 @@ Personal configs. Nothing fancy, just what works.
   `allow_remote_control`; if that tab doesn't answer, you can choose), or in this one if there is none. That tab also
   gets kitty's 🔔, so you can find it without a click.
 
-- **[codex/](codex/)** — hooks that give Codex the same notifications and tab colours, in tmux.
+- **[codex/](codex/)** — hooks that give Codex the same notifications and tab colours, in tmux. Codex runs no
+  hook when a turn fails, so each prompt starts a small watcher in tmux, which reads that from the file of the session.
 
 ## Setup
 
