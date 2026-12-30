@@ -13,7 +13,8 @@ Personal configs. Nothing fancy, just what works.
   first: **Enter** goes back to the previous one. In both lists, the digit or letter in front of a line goes there.
   **Ctrl-b f** opens a popup to search all of them by typing, with a preview and, at the top, the agents that wait for
   you (needs fzf and the notify plugin below).
-  **Ctrl-b v** shows all agents on one screen, each in a tile with the live end of its screen, in the colours below. Click
+  **Ctrl-b v** shows all agents on one screen, each in a tile with the live end of its screen, in the colours below, and
+  with a thin frame while the agent works. Click
   a tile to go there (or arrows and **Enter**, or its digit or letter), **Space** or a right click marks it, **v** switches
   between all agents, those that wait for you, and those you marked, and **q** goes back. **/** filters them while you type,
   by program, session, name and state (`claude`, `codex report`, `working`, `!palace`): **Enter** keeps that, **Esc** shows

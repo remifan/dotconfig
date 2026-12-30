@@ -23,6 +23,7 @@ import unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIEWS = "all", "waiting", "marked"
 STATES = {"asks": "needs you", "broken": "failed", "done": "finished"}
+BRIGHT = "#3fcfff"
 BUSY = re.compile(r"\besc (to )?interrupt\b")
 COLOURS = re.compile(r"\033\[[\d;:]*m")
 
@@ -305,23 +306,29 @@ class Wall:
         return known[2]
 
     def tile(self, number, width, height):
+        """Its lines, each with the sign for the right edge. If the agent is busy, it has a frame."""
         pane, state, mark, command, where, name = self.shown[number]
-        rows, label = self.end(pane, width - 2, height - 1), self.label(self.shown[number])
+        busy, label = self.busy.get(pane), self.label(self.shown[number])
+        rows = self.end(pane, width - 3, height - 1 - bool(busy))
         chosen = pane == self.chosen
         front, back = self.styles.get(state, ("#b9cbdd", "#1c2733"))
         edge = front if state in STATES else "#33475a"
-        right = cells(" %s " % label if label else "", ";".join((colour(front if state in STATES else "#6fb7cf"), colour(back, True))))
+        text = front if state in STATES else BRIGHT
+        right = cells(" %s " % label if label else "", ";".join((colour(text), colour(back, True))))
         if chosen:
-            front, back, edge = "#ffffff", "#3a6ea5", "#3fcfff"
+            front, back, edge = "#ffffff", "#3a6ea5", "#5b9bd5"
         bar = colour(back, True)
         title = ";".join((colour(front), bar))
         key = self.keys[number] if number < len(self.keys) else " "
-        left = cells(" %s " % key, ";".join(("2", title))) + cells("• " if mark else "", ";".join((colour("#3fcfff" if not chosen else "#ffffff"), bar)))
+        left = cells(" %s " % key, ";".join(("2", title))) + cells("• " if mark else "", ";".join((colour("#ffffff" if chosen else BRIGHT), bar)))
         right = cells(" %s " % command, "2;" + title) + right
         left = clip(left + cells(where, "1;" + title) + cells("  " + name, title), width - length(right))
-        yield left + cells(" " * (width - length(left) - length(right)), bar) + right
-        for i in range(height - 1):
-            yield cells("▎ ", colour(edge)) + (rows[i] if i < len(rows) else [])
+        yield left + cells(" " * (width - length(left) - length(right)), bar) + right, []
+        side, frame = "│" if busy else "▎", colour(BRIGHT if busy else edge)
+        for i in range(height - 1 - bool(busy)):
+            yield cells(side + " ", frame) + (rows[i] if i < len(rows) else []), cells("│" if busy else "", frame)
+        if busy:
+            yield cells("└" + "─" * (width - 2), frame), cells("┘", frame)
 
     def foot(self):
         """The last line. A click on a part of it does the same as its key."""
@@ -349,7 +356,7 @@ class Wall:
         line, self.buttons = [], []
         for text, key, style in parts:
             start = length(line) + 1
-            line += cells(text, {0: colour("#7d8fa1"), 1: "1;" + colour("#3fcfff"), 7: "7;" + colour("#3fcfff")}[int(style)])
+            line += cells(text, {0: colour("#7d8fa1"), 1: "1;" + colour(BRIGHT), 7: "7;" + colour(BRIGHT)}[int(style)])
             if key:
                 self.buttons.append((start, length(line), key))
         return clip(line, self.size[0])
@@ -358,23 +365,22 @@ class Wall:
         width, height = self.size
         wanted = {}
         for number, x, y, w, h in self.tiles:
-            for i, line in enumerate(self.tile(number, w, h)):
-                wanted[y + i, x] = w, line
+            for i, (line, edge) in enumerate(self.tile(number, w, h)):
+                wanted[y + i, x] = w, output(line) + ("\033[%dG" % (x + w - 1) + output(edge) if edge else "")
         if not self.tiles:
             text = {"all": "No agent is running", "waiting": "No agent is waiting for you",
                     "marked": "No agent is marked: go to the view of all (v), and mark some with Space"}[self.view]
             if self.filter.strip() and self.agents:
                 text = "No agent matches"
-            wanted[height // 2, 1] = width, cells(" " * ((width - len(text)) // 2) + text, colour("#7d8fa1"))
-        wanted[height, 1] = width, self.foot()
+            wanted[height // 2, 1] = width, output(cells(" " * ((width - len(text)) // 2) + text, colour("#7d8fa1")))
+        wanted[height, 1] = width, output(self.foot())
         # Clear it all if the tiles are in other places, or else write only what has changed.
         places = {place: w for place, (w, _) in wanted.items()}
         out = []
         if places != self.drawn.get("places"):
             self.drawn = {"places": places}
             out.append("\033[0m\033[2J")
-        for (y, x), (w, line) in wanted.items():
-            text = output(line)
+        for (y, x), (w, text) in wanted.items():
             if self.drawn.get((y, x)) != text:
                 self.drawn[y, x] = text
                 out.append("\033[%d;%dH\033[0m\033[%dX%s" % (y, x, w, text))
