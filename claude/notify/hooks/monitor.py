@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VIEWS = "all", "waiting", "marked"
 STATES = {"asks": "needs you", "broken": "failed", "done": "finished"}
 BUSY = re.compile(r"\besc (to )?interrupt\b")
+COLOURS = re.compile(r"\033\[[\d;:]*m")
 
 
 def tmux(*args):
@@ -228,37 +229,53 @@ def colours_of(style, fallback):
 class Wall:
     def __init__(self):
         self.pane = os.environ["TMUX_PANE"]
-        *styles, self.keys, self.view, self.chosen = tmux(
-            "display-message", "-p", "-t", self.pane,
-            "#{@asks-style}\t#{@broken-style}\t#{@done-style}\t#{@list-keys}\t#{@monitor-view}\t#{E:@previous}").rstrip("\n").split("\t")
+        *styles, self.keys, self.view, self.filter, self.chosen = tmux(
+            "display-message", "-p", "-t", self.pane, "#{@asks-style}\t#{@broken-style}\t#{@done-style}\t#{@list-keys}"
+            "\t#{@monitor-view}\t#{@monitor-filter}\t#{E:@previous}").rstrip("\n").split("\t")
         self.styles = dict(zip(STATES, (colours_of(style, ("#cccccc", "#3a3a3a")) for style in styles)))
         self.keys = self.keys.strip()
         if self.view not in VIEWS:
             self.view = "all"
-        self.agents, self.screens, self.ends, self.drawn = [], {}, {}, {}
-        self.index, self.tiles, self.size, self.pressed = 0, [], None, None
+        self.agents, self.screens, self.busy, self.ends, self.drawn = [], {}, {}, {}, {}
+        self.index, self.tiles, self.size, self.pressed, self.typing, self.buttons = 0, [], None, None, False, []
 
     def read(self):
-        """Ask tmux for the agents and for the screens that are visible."""
+        """Ask tmux for the agents and their screens."""
         listed = tmux("list-panes", "-a", "-f", "#{m/r:#{@agents},#{pane_current_command}}", "-F",
-                      "#{pane_id}\t#{@agent-state}\t#{@monitor-mark}\t#{session_name}:#{window_index}"
+                      "#{pane_id}\t#{@agent-state}\t#{@monitor-mark}\t#{pane_current_command}\t#{session_name}:#{window_index}"
                       "#{?#{e|>:#{window_panes},1},.#{pane_index},}\t#{E:@agent-name}")
-        self.agents = [line.split("\t", 4) for line in listed.splitlines() if line.count("\t") >= 4]
-        self.arrange()
-        panes = [self.shown[i][0] for i, *_ in self.tiles]
-        if panes:
+        self.agents = [line.split("\t", 5) for line in listed.splitlines() if line.count("\t") >= 5]
+        if self.agents:
             command = []
-            for pane in panes:
+            for pane, *_ in self.agents:
                 command += ["capture-pane", "-ep", "-t", pane, ";", "display-message", "-p", "\x1e", ";"]
             # (If one was closed just now, the ones after it come the next time.)
-            self.screens.update(zip(panes, tmux(*command[:-1]).split("\x1e\n")[:-1]))
+            for (pane, *_), screen in zip(self.agents, tmux(*command[:-1]).split("\x1e\n")[:-1]):
+                if screen != self.screens.get(pane):
+                    self.screens[pane] = screen
+                    last = [line for line in COLOURS.sub("", screen).split("\n") if line.strip()][-8:]
+                    self.busy[pane] = any(BUSY.search(line) for line in last)
+        self.arrange()
+
+    def label(self, agent):
+        return STATES.get(agent[1]) or ("working" if self.busy.get(agent[0]) else "")
+
+    def fits(self, agent):
+        """Is it in this view, and does it match the filter: all words, but none with a "!" before it?"""
+        if self.view != "all" and not agent[1 if self.view == "waiting" else 2]:
+            return False
+        text = " ".join([self.label(agent) or "idle"] + agent[3:]).lower()
+        return all((word[1:] not in text) if word[0] == "!" else word in text
+                   for word in self.filter.lower().split() if word != "!")
 
     def arrange(self):
         """Which agents are shown, and where: (number, x, y, width, height)."""
-        self.shown = [agent for agent in self.agents if self.view == "all" or agent[1 if self.view == "waiting" else 2]]
+        self.shown = [agent for agent in self.agents if self.fits(agent)]
         panes = [agent[0] for agent in self.shown]
         if self.chosen in panes:
             self.index = panes.index(self.chosen)
+        elif self.typing:
+            self.index = 0
         self.index = max(0, min(self.index, len(panes) - 1))
         self.chosen = panes[self.index] if panes else self.chosen
         width, height = os.get_terminal_size()
@@ -284,17 +301,15 @@ class Wall:
         key, screen = (width, height), self.screens.get(pane, "")
         known = self.ends.get(pane)
         if not known or known[0] != key or known[1] != screen:
-            lines = parse(screen)
-            last = [text for text in ("".join(cell[0] for cell in line) for line in lines) if text.strip()][-8:]
-            known = self.ends[pane] = key, screen, end_of(lines, width, height), any(BUSY.search(text) for text in last)
-        return known[2:]
+            known = self.ends[pane] = key, screen, end_of(parse(screen), width, height)
+        return known[2]
 
     def tile(self, number, width, height):
-        pane, state, mark, where, name = self.shown[number]
-        rows, busy = self.end(pane, width - 2, height - 1)
+        pane, state, mark, command, where, name = self.shown[number]
+        rows, label = self.end(pane, width - 2, height - 1), self.label(self.shown[number])
         chosen = pane == self.chosen
         front, back = self.styles.get(state, ("#b9cbdd", "#1c2733"))
-        label, edge = STATES.get(state) or ("working" if busy else ""), front if state in STATES else "#33475a"
+        edge = front if state in STATES else "#33475a"
         right = cells(" %s " % label if label else "", ";".join((colour(front if state in STATES else "#6fb7cf"), colour(back, True))))
         if chosen:
             front, back, edge = "#ffffff", "#3a6ea5", "#3fcfff"
@@ -302,21 +317,36 @@ class Wall:
         title = ";".join((colour(front), bar))
         key = self.keys[number] if number < len(self.keys) else " "
         left = cells(" %s " % key, ";".join(("2", title))) + cells("• " if mark else "", ";".join((colour("#3fcfff" if not chosen else "#ffffff"), bar)))
+        right = cells(" %s " % command, "2;" + title) + right
         left = clip(left + cells(where, "1;" + title) + cells("  " + name, title), width - length(right))
         yield left + cells(" " * (width - length(left) - length(right)), bar) + right
         for i in range(height - 1):
             yield cells("▎ ", colour(edge)) + (rows[i] if i < len(rows) else [])
 
     def foot(self):
-        width, plain, bright = self.size[0], colour("#7d8fa1"), colour("#3fcfff")
+        """The last line. A click on a part of it does the same as its key."""
+        count, all_ = len(self.shown), len(self.agents)
         waiting = sum(agent[1] in STATES for agent in self.agents)
-        line = cells(" %d agent%s, %d waiting   v: " % (len(self.agents), "s" * (len(self.agents) != 1), waiting), plain)
-        for view in VIEWS:
-            line += cells(view, "1;" + bright if view == self.view else plain) + cells(" ", plain)
-        line += cells("  Space: mark   Enter or click: go   q: back", plain)
+        agents = "%s%d agent%s" % ("%d of " % count if count != all_ else "", all_, "s" * (all_ != 1))
+        if self.typing:
+            parts = [(" /" + self.filter, "", 1), (" ", "", 7), ("  %s   " % agents, "", 0), ("Enter: keep it", "\r", 0), ("   ", "", 0),
+                     ("Esc: show all", "\033", 0), ("   (all words must match, !word: must not)", "", 0)]
+        else:
+            parts = [(" %s, %d waiting   " % (agents, waiting), "", 0), ("v:", "v", 0)]
+            for view in VIEWS:
+                parts += [(" ", "", 0), (view, view, view == self.view)]
+            parts += [("   ", "", 0), ("/" + self.filter if self.filter else "/: filter", "/", bool(self.filter))]
+            parts += [(" ", "", 0), ("(Esc: show all)", "\033", 0)] * bool(self.filter)
+            parts += [("   ", "", 0), ("Space: mark", " ", 0), ("   Enter or click: go   ", "", 0), ("q: back", "q", 0)]
         if self.pages > 1:
-            line = cells(" %d/%d (PgDn) " % (self.page + 1, self.pages), bright) + line
-        return clip(line, width)
+            parts = [(" %d/%d (PgDn) " % (self.page + 1, self.pages), "6~" if self.page + 1 < self.pages else "5~", 1)] + parts
+        line, self.buttons = [], []
+        for text, key, style in parts:
+            start = length(line) + 1
+            line += cells(text, {0: colour("#7d8fa1"), 1: "1;" + colour("#3fcfff"), 7: "7;" + colour("#3fcfff")}[int(style)])
+            if key:
+                self.buttons.append((start, length(line), key))
+        return clip(line, self.size[0])
 
     def draw(self):
         width, height = self.size
@@ -327,6 +357,8 @@ class Wall:
         if not self.tiles:
             text = {"all": "No agent is running", "waiting": "No agent is waiting for you",
                     "marked": "No agent is marked: go to the view of all (v), and mark some with Space"}[self.view]
+            if self.filter.strip() and self.agents:
+                text = "No agent matches"
             wanted[height // 2, 1] = width, cells(" " * ((width - len(text)) // 2) + text, colour("#7d8fa1"))
         wanted[height, 1] = width, self.foot()
         # Clear it all if the tiles are in other places, or else write only what has changed.
@@ -358,7 +390,17 @@ class Wall:
             tmux("set-option", "-p" if not self.shown[self.index][2] else "-pu", "-t", self.chosen, "@monitor-mark",
                  *["1"] * (not self.shown[self.index][2]))
 
+    def keep(self, view, text):
+        """Set the view and the filter, also for the next time. (tmux takes a ; at the end for its own.)"""
+        self.view, self.filter = view, text
+        tmux("set-option", "-g", "@monitor-view", view, ";",
+             "set-option", "-g", "@monitor-filter", text[:-1] + "\\;" if text.endswith(";") else text)
+
     def mouse(self, button, x, y, down):
+        """Like key: False at the end."""
+        if y == self.size[1]:
+            key = next((key for start, end, key in self.buttons if start <= x <= end), "")
+            return not key or button != 0 or down or self.key(key)
         over = next((i for i, left, top, w, h in self.tiles if left <= x < left + w and top <= y < top + h), None)
         if button in (64, 65):
             self.turn(1 if button == 65 else -1)
@@ -370,6 +412,7 @@ class Wall:
         elif button == 2 and down and over is not None:
             self.choose(over)
             self.mark()
+        return True
 
     def turn(self, pages):
         if 0 <= self.page + pages < self.pages:
@@ -378,15 +421,32 @@ class Wall:
     def key(self, key):
         moves = {"^A": -self.columns, "^B": self.columns, "^C": 1, "^D": -1,
                  "k": -self.columns, "j": self.columns, "l": 1, "h": -1}
-        if key in ("q", "\033", "\x03"):
+        if not key:
+            return True
+        if key == "\x03":
             return False
-        if key in ("\r", "\n"):
+        if key == "\033" and (self.typing or self.filter):
+            self.typing = False
+            self.keep(self.view, "")
+        elif self.typing and key in ("\r", "\n"):
+            self.typing = False
+        elif self.typing and key in ("\x7f", "\b", "\x15", "\x17"):  # Backspace, Ctrl-U, Ctrl-W
+            self.typing = bool(self.filter)
+            self.keep(self.view, {"\x15": "", "\x17": re.sub(r"\S*\s*$", "", self.filter)}.get(key, self.filter[:-1]))
+        elif self.typing and len(key) == 1:
+            self.keep(self.view, self.filter + key if key.isprintable() else self.filter)
+        elif key in ("q", "\033"):
+            return False
+        elif key == "/":
+            self.typing = True
+        elif key in VIEWS:
+            self.keep(key, self.filter)
+        elif key in ("\r", "\n"):
             self.go()
         elif key == " ":
             self.mark()
         elif key == "v":
-            self.view = VIEWS[(VIEWS.index(self.view) + 1) % len(VIEWS)]
-            tmux("set-option", "-g", "@monitor-view", self.view)
+            self.keep(VIEWS[(VIEWS.index(self.view) + 1) % len(VIEWS)], self.filter)
         elif key in ("5~", "6~"):
             self.turn(1 if key == "6~" else -1)
         elif key in moves:
@@ -428,8 +488,10 @@ def run():
                 return
             for button, x, y, end, arrow, page, key in KEY.findall(typed.decode("utf-8", "replace")):
                 if button:
-                    wall.mouse(int(button), int(x), int(y), end == "M")
-                elif (arrow or page or key) and not wall.key("^" + arrow if arrow else page or key):
+                    go_on = wall.mouse(int(button), int(x), int(y), end == "M")
+                else:
+                    go_on = wall.key("^" + arrow if arrow else page or key)
+                if not go_on:
                     return
     finally:
         os.write(1, b"\033[?1000l\033[?1006l\033[?25h\033[?1049l")
