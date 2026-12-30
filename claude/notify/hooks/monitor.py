@@ -336,10 +336,16 @@ class Wall:
             for view in VIEWS:
                 parts += [(" ", "", 0), (view, view, view == self.view)]
             parts += [("   ", "", 0), ("/" + self.filter if self.filter else "/: filter", "/", bool(self.filter))]
-            parts += [(" ", "", 0), ("(Esc: show all)", "\033", 0)] * bool(self.filter)
-            parts += [("   ", "", 0), ("Space: mark", " ", 0), ("   Enter or click: go   ", "", 0), ("q: back", "q", 0)]
+            if self.filter:
+                parts += [(" (", "", 0), ("/: change", "/", 0), (", ", "", 0), ("Esc: show all", "\033", 0), (")", "", 0)]
+            parts += [("   ", "", 0), ("Space: mark", " ", 0), ("   ", "", 0), ("Enter or click: go", "", 0), ("   ", "", 0), ("q: back", "q", 0)]
         if self.pages > 1:
             parts = [(" %d/%d (PgDn) " % (self.page + 1, self.pages), "6~" if self.page + 1 < self.pages else "5~", 1)] + parts
+        # If the line is too long, these can go (with the gap after them).
+        for hint in "Enter or click: go", "Space: mark":
+            texts = [part[0] for part in parts]
+            if hint in texts and length(cells("".join(texts))) > self.size[0]:
+                del parts[texts.index(hint):texts.index(hint) + 2]
         line, self.buttons = [], []
         for text, key, style in parts:
             start = length(line) + 1
