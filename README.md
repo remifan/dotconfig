@@ -13,6 +13,10 @@ Personal configs. Nothing fancy, just what works.
   first: **Enter** goes back to the previous one. In both lists, the digit or letter in front of a line goes there.
   **Ctrl-b f** opens a popup to search all of them by typing, with a preview and, at the top, the agents that wait for
   you (needs fzf and the notify plugin below).
+  **Ctrl-b v** shows all agents on one screen, each in a tile with the live end of its screen, in the colours below. Click
+  a tile to go there (or arrows and **Enter**, or its digit or letter), **Space** or a right click marks it, **v** switches
+  between all agents, those that wait for you, and those you marked, and **q** goes back (needs Python 3 and the notify
+  plugin).
   With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you, red when Claude has stopped with an
   API error, and green when they're finished, until you visit them. For other sessions, labels in the top right corner show the same: up to three, then **+2** for two
   more (in kitty they look like small bubbles). Click a label to jump there; click **+2**, or right-click any label, for a
