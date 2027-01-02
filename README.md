@@ -7,12 +7,13 @@ Personal configs. Nothing fancy, just what works.
 - **[nvim/](nvim/)** — Neovim config on the built-in `vim.pack`, LSP completion and undotree
   (a submodule: [remifan/nvimconf](https://github.com/remifan/nvimconf)). See its README.
 - **.tmux.conf** — tmux with vi keys, mouse, OSC52 clipboard, kitty/ghostty features and tpm plugins.
-  Windows running a coding agent are named after its session, and **Ctrl-b a** lists the agents of all sessions
-  (choose one to go to the kitty tab that shows it), with the previous session highlighted and the ones before it in
-  fading colours. **Ctrl-b #** goes straight back to the previous session. **Ctrl-b s** lists the sessions, the last used
-  first: **Enter** goes back to the previous one. In both lists, the digit or letter in front of a line goes there.
-  **Ctrl-b f** opens a popup to search all of them by typing, with a preview and, at the top, the agents that wait for
-  you (needs fzf and the notify plugin below).
+  Windows running a coding agent are named after its session. **Ctrl-b f** opens a popup to search all sessions and
+  agents by typing (a name, or a state, such as `needs`), with a live preview (scroll it with the wheel or
+  **Shift-Up**/**Shift-Down**) and, at the top, the agents that wait for you. If one finishes or needs you while the popup
+  is open, that shows there at once. The previous session comes first and is highlighted, the ones before it follow in
+  fading colours, and the choice opens in the kitty tab that shows it. (Needs fzf 0.71 or later, curl, and the notify
+  plugin below.) **Ctrl-b #** goes straight back to the previous session. **Ctrl-b s** lists the sessions, the last used
+  first: **Enter** goes back to the previous one, and the digit or letter in front of a line goes there.
   **Ctrl-b v** shows all agents on one screen, each in a tile with the live end of its screen, in the colours below, and
   with a thin frame while the agent works. Click
   a tile to go there (or arrows and **Enter**, or its digit or letter), **Space** or a right click marks it, **v** switches
@@ -22,8 +23,8 @@ Personal configs. Nothing fancy, just what works.
   With the notify plugin below, Claude Code and Codex tabs turn yellow when they need you, red when they have stopped with an
   API error, and green when they're finished, until you visit them. For other sessions, labels in the top right corner show the same: up to three, then **+2** for two
   more (in kitty they look like small bubbles). Click a label to jump there; click **+2**, or right-click any label, for a
-  menu of all agents that wait, with their messages. **Ctrl-b A** goes to the next one: first those that need you, then
-  those that failed, then the latest that has finished.
+  menu of all agents that wait, with their messages: first those that need you, then those that failed, then the latest
+  that has finished.
 - **[kitty/](kitty/)** — kitty config, with tab colours per SSH target.
 - **[claude/notify/](claude/notify/)** — Claude Code plugin: tab colour and notification with a short brief, as soon
   as Claude finishes, needs you (a permission, a question, a usage limit), or stops with an API error, such as a lost
