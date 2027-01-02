@@ -292,7 +292,8 @@ class Wall:
         for row, h in enumerate(shares(height - 1, rows)):
             numbers = range(first + row * self.columns, min(first + (row + 1) * self.columns, count))
             x = 1
-            for i, w in zip(numbers, shares(width - len(numbers) + 1, len(numbers) or 1)):
+            # (A shorter last row leaves the rest empty, so that all tiles are alike.)
+            for i, w in zip(numbers, shares(width - self.columns + 1, self.columns)):
                 self.tiles.append((i, x, y, w, h))
                 x += w + 1
             y += h
