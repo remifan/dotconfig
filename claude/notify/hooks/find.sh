@@ -46,7 +46,7 @@ waiting() {
         windows=$(tmux list-panes -a -f "#{==:#{@agent-state},${state%% *}}" -F '#{session_name}:#{window_index}' | tr '\n' ' ')
         [ -z "$windows" ] || printf '#[%s] %s #[default] %s  ' \
             "$(tmux show-options -gv "@${state%% *}-style")" "${state#* }" "$windows"
-    done | grep . || echo "#[fg=#7d8fa1]No agent is waiting for you"
+    done | sed 's/$/#[fg=#7d8fa1]Tab: next/' | grep . || echo "#[fg=#7d8fa1]No agent is waiting for you"
 }
 
 case $1 in
@@ -58,10 +58,28 @@ pick) # (in the popup)
         --layout=reverse --info=inline-right --prompt='Go to: ' --header="$(cat "$2/waiting")" --preview="'$0' preview {1} '$2'" \
         --preview-window=down,50%,follow,noinfo,border-top --no-scrollbar --highlight-line --bind=left-click:accept \
         --listen="$2/fzf.sock" --id-nth=1 --bind=load:untrack-current \
+        --bind="tab:transform('$0' next '$2' 1 {1} {*1})" --bind="shift-tab:transform('$0' next '$2' -1 {1} {*1})" \
         --bind="preview-scroll-up,shift-up:execute-silent('$0' scroll '$2' {1} 1)" \
         --bind="preview-scroll-down,shift-down:execute-silent('$0' scroll '$2' {1} -1)" \
         --color='fg+:#ffffff,bg+:#1f3347,gutter:#0b121c,hl:#3fcfff,hl+:#3fcfff,pointer:#3fcfff,prompt:#3fcfff,border:#3a6ea5,spinner:#0b121c' \
         <"$2/list" >"$2/choice"
+    ;;
+next) # next <folder> <1 or -1> <pane> <panes in the list>: select the next one that waits. The first time, or if you
+    # have moved since, that is the first of those that need you, then come those that failed, and those that finished.
+    file=$2/next step=$3 pane=$4
+    shift 4
+    read -r last <"$file"
+    tmux list-panes -a -f '#{@agent-state}' -F '#{@agent-state} #{@agent-time} #{pane_id}' | sort -k1,1 -k2,2nr |
+        awk -v step="$step" -v pane="$pane" -v last="$last" -v list="$*" -v file="$file" '
+            BEGIN { at = step < 0; for (i = split(list, panes, " "); i; i--) line[panes[i]] = i }
+            $3 in line { waits[n++] = $3; if ($3 == pane && pane == last) at = n }
+            END {
+                if (!n) exit
+                to = waits[(at - 1 + step + n) % n]
+                if (to == pane) to = waits[(at - 1 + 2 * step + 2 * n) % n]
+                print "pos(" line[to] ")"
+                print to >file
+            }'
     ;;
 preview) # Show the screen again whenever it changes, until fzf stops this. As fzf then goes back to
     # the end each time, scrolling is done here: by leaving out the last lines.
