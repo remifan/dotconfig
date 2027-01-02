@@ -8,9 +8,12 @@ Personal configs. Nothing fancy, just what works.
   (a submodule: [remifan/nvimconf](https://github.com/remifan/nvimconf)). See its README.
 - **[.tmux.conf](.tmux.conf)** — tmux with vi keys, mouse, OSC52 clipboard, kitty/ghostty features and tpm plugins, and
   a way to [keep track of many coding agents](#coding-agents-in-tmux).
+- **[tmux/](tmux/)** — the scripts behind that: the search, the wall, the labels and the bubble. The search
+  covers every window, whatever runs in it, and the wall those with a coding agent.
 - **[kitty/](kitty/)** — kitty config for the Mac, with tab colours per SSH target. See its README.
-- **[claude/notify/](claude/notify/)** — Claude Code plugin for the notifications and the two agent views below.
-- **[codex/](codex/)** — hooks that give Codex the same notifications, in tmux.
+- **[claude/notify/](claude/notify/)** — Claude Code plugin with the hooks that say when Claude has finished, failed or
+  needs you.
+- **[codex/](codex/)** — the same for Codex, in tmux.
 
 ## Coding agents in tmux
 
@@ -19,7 +22,7 @@ Code and Codex also report from every session, even if no terminal shows it, so 
 
 | Key | |
 |---|---|
-| **Ctrl-b f** | Search all sessions and agents by typing, with a live preview |
+| **Ctrl-b f** | Search all sessions and windows by typing, whatever runs in them, with a live preview |
 | **Ctrl-b v** | Watch all agents on one screen |
 | **Ctrl-b s** | List the sessions, the last used first: **Enter** goes back to the previous one, a digit or letter to its line |
 | **Ctrl-b #** | Go straight back to the previous session |
@@ -75,12 +78,12 @@ cd ~/Workspace/dotconfig
 # Neovim (a link, so edits land in the repo)
 ln -s "$PWD/nvim" ~/.config/nvim
 
-# tmux
+# tmux (a link, too: it finds the scripts in tmux/ next to the real file)
 ln -s "$PWD/.tmux.conf" ~/.tmux.conf
 git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 # then prefix + I to install plugins
 
-# Claude Code notifications (a link, loaded by new sessions or /reload-plugins)
+# Claude Code notifications (a link for the same reason, loaded by new sessions or /reload-plugins)
 mkdir -p ~/.claude/skills
 ln -s "$PWD/claude/notify" ~/.claude/skills/notify
 
@@ -92,11 +95,11 @@ ln -s "$PWD/codex/hooks.json" ~/.codex/hooks.json
 #   notifications = false
 ```
 
-The agent features need the links above, and these programs on the host where tmux runs:
+These need the links above, and some programs on the host where tmux runs:
 
 | For | Needs |
 |---|---|
-| Notifications and colours | `jq`, and tmux 3.4 or later |
+| Notifications and colours | the hooks for Claude Code or Codex, `jq`, and tmux 3.4 or later |
 | The bubble | kitty with `allow_remote_control`, and ImageMagick with Pango (`convert -list format \| grep PANGO`) |
 | **Ctrl-b f** | fzf 0.71 or later (Ubuntu 22.04 has 0.29), and Python 3 |
 | **Ctrl-b v** | Python 3 |

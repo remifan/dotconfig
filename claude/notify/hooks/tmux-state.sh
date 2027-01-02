@@ -8,6 +8,7 @@
 # a bubble in kitty (bubble.sh) and, unless you are in kitty, one desktop notification
 # for all agents (desktop.sh). A click on either jumps to the agent. Without an
 # argument: remove the mark (tmux-state.sh "" <time>: only if it is from then).
+# These scripts are in the folder tmux/ of the repository that this plugin is linked from.
 state=$1 since=$2 input=
 
 # A background session doesn't know its pane: it is the one it was sent to the background
@@ -60,6 +61,7 @@ if [ -z "$TMUX_PANE" ]; then
 fi
 
 exec </dev/null >/dev/null 2>&1
+scripts=$(cd -P "${0%/*}/../../../tmux" && pwd)
 
 # This one comes when a prompt has waited for 6 seconds. Most had a PermissionRequest
 # before, but not all in auto mode. And some are blocked if you don't answer in time (2
@@ -96,8 +98,8 @@ case $term in *kitty*) [ "$shown" = "$TMUX_PANE" ] || bubble=$TMUX_PANE ;; esac
 tmux set-option -p -t "$TMUX_PANE" @agent-state "$state" \; set-option -p -t "$TMUX_PANE" @agent-time "$now" \; \
     set-option -p -t "$TMUX_PANE" @agent-text "$text" \; \
     set-option -goq @agent-name '#{s/^[^ -~] //:pane_title}' \; \
-    set-option -g @jump "'${0%/*}/jump.sh'" \; set-option -g @agent-menu "'${0%/*}/menu.sh'" \; \
-    set-option -g @button "'${0%/*}/button.sh'" \; run-shell -b "#{@button}" # (what clicks and hooks run)
+    set-option -g @jump "'$scripts/jump.sh'" \; set-option -g @agent-menu "'$scripts/menu.sh'" \; \
+    set-option -g @button "'$scripts/button.sh'" \; run-shell -b "#{@button}" # (what clicks and hooks run)
 [ -z "$left" ] || tmux run-shell -b -d "$left" "TMUX_PANE='$TMUX_PANE' '$0' '' $now"
 [ -n "$tty" ] || exit 0
 
@@ -105,19 +107,19 @@ title=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name} · #{E:@agent-n
 case $term in
 *kitty*)
     # Ring in the tab that shows the agent: kitty marks that one with a bell.
-    tab=$("${0%/*}/tab.sh" "$tty" "$TMUX_PANE")
+    tab=$("$scripts/tab.sh" "$tty" "$TMUX_PANE")
     printf '\a' >"${tab:-$tty}"
     style=$(tmux show-options -gqv "@$state-style")
     # You may see kitty without being in it, so the bubble comes in any case. The desktop
     # notification is left to kitty, which knows for sure whether you are in this tab.
     when=unfocused
-    [ -z "$bubble" ] || "${0%/*}/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
+    [ -z "$bubble" ] || "$scripts/bubble.sh" show "$tty" "$6" "$7" "$8" "$TMUX_PANE" \
         "${style:-fg=#cccccc,bg=#3a3a3a}" "$title" "$text" $left || {
         when=always
         tmux set-option -gu @bubble \; run-shell -b "#{@button}"
     }
     [ "$focused $when" = "2 unfocused" ] ||
-        "${0%/*}/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text" $when
+        "$scripts/desktop.sh" show "$tty" "$TMUX_PANE" "$state" "$title" "$text" $when
     ;;
 *)
     printf '\a\033]777;notify;%s;%s\a' "$(printf %s "$title" | tr ';' ' ')" "$text" >"$tty"
