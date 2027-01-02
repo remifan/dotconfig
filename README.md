@@ -12,7 +12,7 @@ Personal configs. Nothing fancy, just what works.
   **Shift-Up**/**Shift-Down**) and, at the top, the agents that wait for you. **Tab** selects the next one of these, and
   **Shift-Tab** the one before. If one finishes or needs you while the popup is open, that shows there at once. The
   previous session comes first and is highlighted, the ones before it follow in fading colours, and the choice opens in
-  the kitty tab that shows it. (Needs fzf 0.71 or later, curl, and the notify plugin below.) **Ctrl-b #** goes straight
+  the kitty tab that shows it. (Needs fzf 0.71 or later, Python 3, and the notify plugin below.) **Ctrl-b #** goes straight
   back to the previous session. **Ctrl-b s** lists the sessions, the last used first: **Enter** goes back to the previous
   one, and the digit or letter in front of a line goes there.
   **Ctrl-b v** shows all agents on one screen, each in a tile with the live end of its screen, in the colours below, and
